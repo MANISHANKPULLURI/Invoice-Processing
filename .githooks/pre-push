@@ -1,0 +1,17 @@
+#!/bin/sh
+set -e
+
+ROOT="$(git rev-parse --show-toplevel)"
+
+for app in backend frontend; do
+  echo "Pre-push checks: $app"
+  if ! (cd "$ROOT/$app" && bun run verify); then
+    echo "Pre-push blocked: $app checks failed. Nothing was pushed."
+    if [ "$app" = "backend" ]; then
+      echo "If backend tests could not reach Redis, start it with: docker compose up -d"
+    fi
+    exit 1
+  fi
+done
+
+echo "Pre-push checks passed for backend and frontend."

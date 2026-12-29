@@ -1,0 +1,47 @@
+[
+  {
+    "id": "nimbus",
+    "name": "Nimbus Office Supplies",
+    "gstin": "36AABCN1234F1Z5",
+    "email": "billing@nimbus.example",
+    "phone": "+91-9000000001",
+    "bankAccount": "100000000001",
+    "ifsc": "TEST0000001"
+  },
+  {
+    "id": "kaveri",
+    "name": "Kaveri Packaging",
+    "gstin": "36AABCK2345G1Z6",
+    "email": "billing@kaveri.example",
+    "phone": "+91-9000000002",
+    "bankAccount": "100000000002",
+    "ifsc": "TEST0000002"
+  },
+  {
+    "id": "orion",
+    "name": "Orion IT Services",
+    "gstin": "29AABCO3456H1Z7",
+    "email": "billing@orion.example",
+    "phone": "+91-9000000003",
+    "bankAccount": "100000000003",
+    "ifsc": "TEST0000003"
+  },
+  {
+    "id": "deccan",
+    "name": "Deccan Facility Care",
+    "gstin": "36AABCD4567J1Z8",
+    "email": "billing@deccan.example",
+    "phone": "+91-9000000004",
+    "bankAccount": "100000000004",
+    "ifsc": "TEST0000004"
+  },
+  {
+    "id": "sahyadri",
+    "name": "Sahyadri Industrial Tools",
+    "gstin": "27AABCS5678K1Z9",
+    "email": "billing@sahyadri.example",
+    "phone": "+91-9000000005",
+    "bankAccount": "100000000005",
+    "ifsc": "TEST0000005"
+  }
+]

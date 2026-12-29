@@ -1,0 +1,37 @@
+[
+  {
+    "poNumber": "PO-1001",
+    "vendorId": "nimbus",
+    "items": [{ "description": "Office chair", "quantity": 10, "unitRatePaise": 500000 }],
+    "totalPaise": 5900000,
+    "allowExtraCharges": false
+  },
+  {
+    "poNumber": "PO-1002",
+    "vendorId": "kaveri",
+    "items": [{ "description": "Corrugated box", "quantity": 400, "unitRatePaise": 5000 }],
+    "totalPaise": 2360000,
+    "allowExtraCharges": false
+  },
+  {
+    "poNumber": "PO-1003",
+    "vendorId": "orion",
+    "items": [{ "description": "Annual support plan", "quantity": 1, "unitRatePaise": 3000000 }],
+    "totalPaise": 3540000,
+    "allowExtraCharges": false
+  },
+  {
+    "poNumber": "PO-1004",
+    "vendorId": "deccan",
+    "items": [{ "description": "Housekeeping shift", "quantity": 100, "unitRatePaise": 100000 }],
+    "totalPaise": 11800000,
+    "allowExtraCharges": false
+  },
+  {
+    "poNumber": "PO-1005",
+    "vendorId": "sahyadri",
+    "items": [{ "description": "Drill machine", "quantity": 10, "unitRatePaise": 700000 }],
+    "totalPaise": 8260000,
+    "allowExtraCharges": false
+  }
+]

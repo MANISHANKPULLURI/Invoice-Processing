@@ -1,0 +1,64 @@
+[
+  {
+    "id": "hist-inv-0045",
+    "approvedAt": "2026-12-05T09:00:00.000Z",
+    "detail": "Approved before this system was introduced",
+    "fields": {
+      "documentType": "TAX_INVOICE",
+      "vendorName": "Orion IT Services",
+      "gstin": "29AABCO3456H1Z7",
+      "invoiceNumber": "INV-0045",
+      "invoiceDate": "2026-12-05",
+      "poNumber": "PO-1003",
+      "lineItems": [
+        {
+          "description": "Annual support plan",
+          "quantity": 1,
+          "unitRate": 3000000,
+          "amount": 3000000
+        }
+      ],
+      "subtotal": 3000000,
+      "delivery": null,
+      "packing": null,
+      "otherCharges": null,
+      "discount": null,
+      "tax": 540000,
+      "total": 3540000,
+      "currency": "INR",
+      "bankAccount": "100000000003",
+      "ifsc": "TEST0000003"
+    }
+  },
+  {
+    "id": "hist-dfc-070",
+    "approvedAt": "2026-12-08T09:00:00.000Z",
+    "detail": "Approved before this system was introduced",
+    "fields": {
+      "documentType": "TAX_INVOICE",
+      "vendorName": "Deccan Facility Care",
+      "gstin": "36AABCD4567J1Z8",
+      "invoiceNumber": "DFC-070",
+      "invoiceDate": "2026-12-08",
+      "poNumber": "PO-1004",
+      "lineItems": [
+        {
+          "description": "Housekeeping shift",
+          "quantity": 70,
+          "unitRate": 100000,
+          "amount": 7000000
+        }
+      ],
+      "subtotal": 7000000,
+      "delivery": null,
+      "packing": null,
+      "otherCharges": null,
+      "discount": null,
+      "tax": 1260000,
+      "total": 8260000,
+      "currency": "INR",
+      "bankAccount": "100000000004",
+      "ifsc": "TEST0000004"
+    }
+  }
+]
