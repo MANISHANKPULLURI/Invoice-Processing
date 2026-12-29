@@ -642,6 +642,57 @@ describe('API', () => {
     expect(errorMessage(response)).toContain('Redis storage is full');
   });
 
+  test('lists past runs newest first with decision counts and no seeded history', async () => {
+    const empty = await request(harness.app).get('/api/batches');
+    expect(empty.status).toBe(200);
+    expect(empty.body).toEqual({ items: [] });
+
+    const first = harness.extractor.register(
+      'HISTORY-A-01',
+      nimbusFields({ invoiceNumber: 'NOS-HIST-A', invoiceDate: '2026-12-15' }),
+    );
+    const second = harness.extractor.register(
+      'HISTORY-B-02',
+      kaveriFields({ invoiceNumber: 'KAV-HIST-B', bankAccount: '999999999999' }),
+    );
+    const firstBatch = await uploadBatch(harness.app, [{ fileName: 'a.pdf', buffer: first }]);
+    await waitForBatch(harness.app, firstBatch, 1);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const secondBatch = await uploadBatch(harness.app, [{ fileName: 'b.pdf', buffer: second }]);
+    await waitForBatch(harness.app, secondBatch, 1);
+
+    const list = await request(harness.app).get('/api/batches');
+    const body = z
+      .object({
+        items: z.array(
+          z.object({
+            id: z.string(),
+            totalInvoices: z.number(),
+            decided: z.number(),
+            pending: z.number(),
+            approved: z.number(),
+            held: z.number(),
+            rejected: z.number(),
+            amountOnHoldPaise: z.number(),
+            complete: z.boolean(),
+          }),
+        ),
+      })
+      .parse(list.body);
+    expect(body.items.map((item) => item.id)).toEqual([secondBatch, firstBatch]);
+    expect(body.items[0]).toMatchObject({
+      totalInvoices: 1,
+      decided: 1,
+      pending: 0,
+      approved: 0,
+      held: 1,
+      rejected: 0,
+      amountOnHoldPaise: 2360000,
+      complete: true,
+    });
+    expect(body.items[1]).toMatchObject({ approved: 1, held: 0, amountOnHoldPaise: 0 });
+  });
+
   test('batch status, invoice list, PDF download and dashboard summary work', async () => {
     const fraudPdf = harness.extractor.register(
       'FRAUD-LIST-01',

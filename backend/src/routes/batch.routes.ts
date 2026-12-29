@@ -1,5 +1,9 @@
 import { Router } from 'express';
-import { getBatchController, uploadBatchController } from '../controllers/batch.controller';
+import {
+  getBatchController,
+  listBatchesController,
+  uploadBatchController,
+} from '../controllers/batch.controller';
 import type { AppContext } from '../interfaces/app-context';
 import { uploadPdfFiles } from '../middlewares/upload.middleware';
 
@@ -8,6 +12,7 @@ import { uploadPdfFiles } from '../middlewares/upload.middleware';
  */
 export function createBatchRouter(context: AppContext): Router {
   const router = Router();
+  router.get('/', (req, res) => listBatchesController(context, req, res));
   router.post('/', uploadPdfFiles, (req, res) => uploadBatchController(context, req, res));
   router.get('/:id', (req, res) => getBatchController(context, req, res));
   return router;

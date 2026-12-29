@@ -1,7 +1,12 @@
 import type { Request, Response } from 'express';
 import type { AppContext } from '../interfaces/app-context';
 import { uploadFieldsSchema } from '../schemas/request.schema';
-import { createUploadedBatch, getBatchDetail, type UploadedFile } from '../services/batch.service';
+import {
+  createUploadedBatch,
+  getBatchDetail,
+  listBatchSummaries,
+  type UploadedFile,
+} from '../services/batch.service';
 import { parseInput, routeParam } from '../utils/validate';
 
 /**
@@ -30,6 +35,17 @@ export async function uploadBatchController(
       status: invoice.status,
     })),
   });
+}
+
+/**
+ * Lists past runs newest first with their decision counts.
+ */
+export async function listBatchesController(
+  context: AppContext,
+  _req: Request,
+  res: Response,
+): Promise<void> {
+  res.json({ items: await listBatchSummaries(context) });
 }
 
 /**

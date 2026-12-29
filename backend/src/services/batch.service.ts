@@ -6,6 +6,7 @@ import { HttpError } from '../utils/http-error';
 import { appendAudit } from './invoice-log';
 import { seedDemoData } from '../repositories/seed';
 
+const SEED_HISTORY_BATCH_ID = 'seed-history';
 export const MAX_UPLOAD_FILES = 50;
 export const MAX_PDF_BYTES = 500 * 1024;
 export const MAX_BATCH_BYTES = 10 * 1024 * 1024;
@@ -175,6 +176,67 @@ function buildProgress(invoices: Invoice[], total: number): BatchProgress {
     queued,
     percentComplete: total === 0 ? 0 : Math.round((decided / total) * 100),
   };
+}
+
+export interface BatchSummary {
+  id: string;
+  submitterName: string;
+  submitterEmail: string;
+  createdAt: string;
+  totalInvoices: number;
+  decided: number;
+  pending: number;
+  approved: number;
+  held: number;
+  rejected: number;
+  correctionRequested: number;
+  amountOnHoldPaise: number;
+  complete: boolean;
+}
+
+/**
+ * Builds the history summary of one batch from its invoices.
+ */
+function summarizeBatch(batch: Batch, invoices: Invoice[]): BatchSummary {
+  const count = (decision: Invoice['decision']): number =>
+    invoices.filter((invoice) => invoice.decision === decision).length;
+  const decided = invoices.filter((invoice) => invoice.status === 'DECIDED').length;
+  const amountOnHoldPaise = invoices
+    .filter((invoice) => invoice.decision === 'HOLD')
+    .reduce((sum, invoice) => sum + (invoice.fields?.total ?? 0), 0);
+  return {
+    id: batch.id,
+    submitterName: batch.submitterName,
+    submitterEmail: batch.submitterEmail,
+    createdAt: batch.createdAt,
+    totalInvoices: batch.invoiceIds.length,
+    decided,
+    pending: batch.invoiceIds.length - decided,
+    approved: count('APPROVE'),
+    held: count('HOLD'),
+    rejected: count('REJECT'),
+    correctionRequested: count('CORRECTION_REQUESTED'),
+    amountOnHoldPaise,
+    complete: decided === batch.invoiceIds.length,
+  };
+}
+
+/**
+ * Lists uploaded batches newest first with decision counts, leaving out the seeded history.
+ */
+export async function listBatchSummaries(context: AppContext): Promise<BatchSummary[]> {
+  const [batches, invoices] = await Promise.all([
+    context.repos.batches.list(),
+    context.repos.invoices.list(),
+  ]);
+  const byBatch = new Map<string, Invoice[]>();
+  for (const invoice of invoices) {
+    byBatch.set(invoice.batchId, [...(byBatch.get(invoice.batchId) ?? []), invoice]);
+  }
+  return batches
+    .filter((batch) => batch.id !== SEED_HISTORY_BATCH_ID)
+    .map((batch) => summarizeBatch(batch, byBatch.get(batch.id) ?? []))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 /**
