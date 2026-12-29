@@ -25,7 +25,7 @@ export function AppNav() {
         aria-label="Main"
         className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6"
       >
-        <Link href="/" className="text-base font-semibold tracking-tight text-teal-800">
+        <Link href="/" className="text-base font-semibold tracking-tight text-brand-800">
           Invoice Processing
         </Link>
         <ul className="flex items-center gap-4">
@@ -34,9 +34,9 @@ export function AppNav() {
               <Link
                 href={link.href}
                 aria-current={pathname === link.href ? 'page' : undefined}
-                className={`text-sm font-medium hover:text-teal-800 ${
+                className={`text-sm font-medium hover:text-brand-800 ${
                   pathname === link.href
-                    ? 'text-teal-800 underline underline-offset-4'
+                    ? 'text-brand-800 underline underline-offset-4'
                     : 'text-slate-600'
                 }`}
               >
@@ -48,7 +48,7 @@ export function AppNav() {
         {latest ? (
           <Link
             href={`/runs/${latest.id}`}
-            className="ml-auto rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800 ring-1 ring-teal-600/30 ring-inset hover:bg-teal-100"
+            className="ml-auto rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-800 ring-1 ring-brand-600/30 ring-inset hover:bg-brand-100"
           >
             {active.length === 1 ? '1 run in progress' : `${active.length} runs in progress`}
             {' - '}

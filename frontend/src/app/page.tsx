@@ -1,60 +1,60 @@
 import Link from 'next/link';
 import { AppNav } from '../components/AppNav';
+import { Icon } from '../components/Icon';
+import { JourneyBar } from '../components/JourneyBar';
 import { Lifecycle } from '../components/Lifecycle';
 
 /**
- * Renders the home page: what the app does, the invoice lifecycle and the start button.
+ * Renders the home page on one screen: who it is for, how an invoice moves, and one next step.
  */
 export default function HomePage() {
   return (
-    <>
+    <div className="flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
       <AppNav />
-      <main className="mx-auto max-w-5xl space-y-8 px-4 py-10 sm:px-6">
-        <section className="max-w-2xl">
-          <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
-            From PDF to decision
-          </h1>
-          <p className="mt-2 text-slate-600">
-            Vendors send you invoices. This app checks each one against your purchase orders and
-            vendor records and tells you whether to pay it.
-          </p>
-          <div className="mt-5 flex flex-wrap items-center gap-3">
-            <Link
-              href="/upload"
-              className="rounded-md bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 focus:ring-2 focus:ring-teal-600 focus:ring-offset-2 focus:outline-none"
-            >
-              Start processing invoices
-            </Link>
-            <Link href="/runs" className="text-sm font-medium text-teal-800 hover:underline">
-              View past runs
-            </Link>
+      <main className="mx-auto flex w-full max-w-6xl min-h-0 flex-1 flex-col gap-8 px-4 py-6 sm:px-6 lg:grid lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:items-center lg:gap-14">
+        <section className="space-y-6">
+          <JourneyBar current={0} links={['/', null, null, null]} />
+          <div className="space-y-3">
+            <p className="inline-block rounded-full bg-brand-100 px-3 py-1 text-xs font-semibold text-brand-800">
+              For accounts payable teams
+            </p>
+            <h1 className="text-3xl leading-tight font-semibold tracking-tight text-slate-900 sm:text-4xl">
+              Check every vendor invoice before you pay it
+            </h1>
+            <p className="text-slate-600">
+              Upload the PDFs. The app reads each one, checks it against your purchase orders and
+              vendor records, and tells you what to approve, hold or reject.
+            </p>
           </div>
+
+          <aside className="flex gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-700 text-sm font-bold text-white">
+              AP
+            </span>
+            <div>
+              <p className="text-sm font-semibold text-slate-900">
+                You are an accounts payable analyst
+              </p>
+              <p className="mt-1 text-sm text-slate-600">
+                About 400 vendor invoices arrive each month. Your job is to pay each one once, to
+                the right account, within its purchase order.
+              </p>
+            </div>
+          </aside>
+
+          <Link
+            href="/upload"
+            className="inline-flex items-center gap-2 rounded-lg bg-brand-700 px-6 py-3 text-base font-semibold text-white shadow-sm hover:bg-brand-800 focus:ring-2 focus:ring-brand-600 focus:ring-offset-2 focus:outline-none"
+          >
+            Start with step 1: Upload
+            <Icon name="arrow-right" className="h-5 w-5" />
+          </Link>
         </section>
 
-        <section aria-labelledby="life-heading" className="space-y-3">
-          <h2 id="life-heading" className="text-lg font-semibold text-slate-900">
-            The life of an invoice
-          </h2>
+        <section aria-label="How an invoice moves" className="min-h-0 lg:h-full lg:py-2">
           <Lifecycle />
         </section>
-
-        <section aria-labelledby="outcome-heading" className="space-y-3">
-          <h2 id="outcome-heading" className="text-lg font-semibold text-slate-900">
-            Three outcomes
-          </h2>
-          <ul className="flex flex-wrap gap-3 text-sm">
-            <li className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-900 ring-1 ring-emerald-600/30 ring-inset">
-              <strong>Approve</strong> - ready to pay
-            </li>
-            <li className="rounded-full bg-amber-50 px-3 py-1 text-amber-900 ring-1 ring-amber-600/30 ring-inset">
-              <strong>Hold</strong> - a person must look
-            </li>
-            <li className="rounded-full bg-red-50 px-3 py-1 text-red-900 ring-1 ring-red-600/30 ring-inset">
-              <strong>Reject</strong> - do not pay
-            </li>
-          </ul>
-        </section>
       </main>
-    </>
+    </div>
   );
 }

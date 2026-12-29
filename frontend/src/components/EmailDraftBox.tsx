@@ -31,7 +31,7 @@ export function EmailDraftBox({ draft }: { draft: EmailDraft }) {
       <button
         type="button"
         onClick={() => void copy()}
-        className="mt-3 rounded-md border border-teal-700 px-3 py-1.5 text-sm font-semibold text-teal-800 hover:bg-teal-50 focus:ring-2 focus:ring-teal-600 focus:outline-none"
+        className="mt-3 rounded-md border border-brand-700 px-3 py-1.5 text-sm font-semibold text-brand-800 hover:bg-brand-50 focus:ring-2 focus:ring-brand-600 focus:outline-none"
       >
         {copied ? 'Copied' : 'Copy email'}
       </button>

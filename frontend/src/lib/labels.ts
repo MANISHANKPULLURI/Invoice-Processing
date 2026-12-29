@@ -115,3 +115,40 @@ export const CHECK_INFO: Record<string, { title: string; explain: string }> = {
     explain: 'Invoices above the approval limit need a manager.',
   },
 };
+
+export const SAMPLE_INFO: Record<string, { title: string; text: string }> = {
+  '01-clean.pdf': { title: 'Clean invoice', text: 'Everything matches. Approved.' },
+  '02-scan-no-number.pdf': {
+    title: 'Scan, no invoice number',
+    text: 'Image only. Held for a numbered copy.',
+  },
+  '03-duplicate.pdf': { title: 'Disguised duplicate', text: 'INV/45 repeats INV-0045. Rejected.' },
+  '04-split-po.pdf': { title: 'Split PO overrun', text: 'Third part of a PO. Held for the buyer.' },
+  '05-bank-change.pdf': {
+    title: 'Changed bank account',
+    text: 'Account differs from our records. Held as fraud risk.',
+  },
+  '06-extra-kaveri-grid.pdf': { title: 'Grid layout', text: 'Kaveri Packaging, table style.' },
+  '07-extra-sahyadri-centered.pdf': {
+    title: 'Centred layout',
+    text: 'Sahyadri Tools, split GST lines.',
+  },
+  '08-extra-orion-boxed.pdf': { title: 'Boxed serif layout', text: 'Orion IT, over its PO.' },
+  '09-extra-deccan-compact.pdf': {
+    title: 'Compact layout',
+    text: 'Deccan Facility Care, small print.',
+  },
+};
+
+export const BULK_SETS = [
+  {
+    count: 10 as const,
+    title: 'Quick mix',
+    text: '10 invoices from 5 vendors. Approve, duplicate, bank change, scan, receipt, unknown vendor and more.',
+  },
+  {
+    count: 20 as const,
+    title: 'Full mix',
+    text: '20 invoices from 6 vendors covering 12 kinds of outcome, including split POs and extra charges.',
+  },
+];

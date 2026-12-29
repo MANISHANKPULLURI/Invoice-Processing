@@ -28,10 +28,10 @@ describe('UploadPage', () => {
     render(<UploadPage />);
 
     const ten = (await screen.findByRole('button', {
-      name: 'Run 10 sample invoices',
+      name: /Quick mix - 10 invoices/,
     })) as HTMLButtonElement;
     expect(ten.disabled).toBe(true);
-    expect(screen.getByRole('button', { name: 'Run 20 sample invoices' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Full mix - 20 invoices/ })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /50/ })).toBeNull();
 
     fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Asha Rao' } });
@@ -42,6 +42,22 @@ describe('UploadPage', () => {
     fireEvent.click(ten);
 
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/runs/run-1'));
+  });
+
+  test('lists the single samples as cards with a plain description', async () => {
+    render(<UploadPage />);
+
+    expect(await screen.findByText('Clean invoice')).toBeTruthy();
+    expect(screen.getByText('Everything matches. Approved.')).toBeTruthy();
+  });
+
+  test('shows the steps in order and a previous and next button', async () => {
+    render(<UploadPage />);
+
+    for (const heading of ['Who is submitting', 'Choose invoices', 'Run']) {
+      expect(screen.getByRole('heading', { name: heading })).toBeTruthy();
+    }
+    expect(screen.getByRole('link', { name: /Previous Home/ }).getAttribute('href')).toBe('/');
   });
 
   test('remembers the name and email after a refresh', () => {
