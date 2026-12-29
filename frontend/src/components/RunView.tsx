@@ -134,7 +134,7 @@ export function RunView({ batchId }: { batchId: string }) {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Link href="/runs" className="btn btn-secondary btn-sm">
-            All runs
+            Dashboard
           </Link>
           <JourneyBar
             current={2}

@@ -130,6 +130,22 @@ export interface BatchSummary {
   complete: boolean;
 }
 
+export interface DashboardSummary {
+  totalInvoices: number;
+  pending: number;
+  byDecision: Record<Outcome, number>;
+  amountOnHoldPaise: number;
+  fraudHolds: number;
+  batches: number;
+}
+
+export interface InvoicePage {
+  items: Invoice[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
 export interface SampleFile {
   fileName: string;
   sizeBytes: number;

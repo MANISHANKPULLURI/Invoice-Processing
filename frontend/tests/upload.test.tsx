@@ -99,10 +99,10 @@ describe('UploadPage', () => {
     );
   });
 
-  test('moves on to your runs with Next', async () => {
+  test('moves on to the dashboard with Next', async () => {
     render(<UploadPage />);
 
-    const next = await screen.findByRole('link', { name: /Next Your runs/ });
+    const next = await screen.findByRole('link', { name: /Next Dashboard/ });
     expect(next.getAttribute('href')).toBe('/runs');
   });
 });

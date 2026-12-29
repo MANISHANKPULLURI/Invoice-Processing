@@ -7,10 +7,38 @@ GlobalRegistrator.register();
 
 export const pushMock = mock((href: string) => href.length);
 export const navState = { path: '/', search: '' };
-export const fetchState: { runs: unknown[] } = { runs: [] };
+export const emptyDashboard = {
+  totalInvoices: 0,
+  pending: 0,
+  byDecision: { APPROVE: 0, HOLD: 0, REJECT: 0, CORRECTION_REQUESTED: 0 },
+  amountOnHoldPaise: 0,
+  fraudHolds: 0,
+  batches: 0,
+};
+export const fetchState: {
+  runs: unknown[];
+  dashboard: unknown;
+  invoices: unknown[];
+  invoiceUrls: string[];
+} = { runs: [], dashboard: emptyDashboard, invoices: [], invoiceUrls: [] };
 
 globalThis.fetch = mock((input: string | URL | Request) => {
   const url = String(input);
+  if (url.endsWith('/api/dashboard')) {
+    return Promise.resolve(new Response(JSON.stringify(fetchState.dashboard)));
+  }
+  if (url.includes('/api/invoices?')) {
+    fetchState.invoiceUrls.push(url);
+    const query = new URL(url).searchParams;
+    const page = Number(query.get('page') ?? '1');
+    const size = Number(query.get('pageSize') ?? '20');
+    const items = fetchState.invoices.slice((page - 1) * size, page * size);
+    return Promise.resolve(
+      new Response(
+        JSON.stringify({ items, total: fetchState.invoices.length, page, pageSize: size }),
+      ),
+    );
+  }
   if (url.endsWith('/api/batches')) {
     return Promise.resolve(new Response(JSON.stringify({ items: fetchState.runs })));
   }

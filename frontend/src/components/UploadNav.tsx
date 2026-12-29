@@ -18,7 +18,7 @@ export function UploadNav() {
   return (
     <PageNav
       prev={{ href: '/', label: 'Home', hint: 'How it works' }}
-      next={{ href: '/runs', label: 'Your runs', hint }}
+      next={{ href: '/runs', label: 'Dashboard', hint }}
     />
   );
 }

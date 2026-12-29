@@ -83,19 +83,16 @@ export function RunsView() {
   }
   if (data.length === 0) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-surface p-8 text-center">
+      <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
         <p className="text-slate-800">No runs yet.</p>
-        <Link href="/upload" className="mt-2 font-semibold text-accent-700 hover:underline">
+        <Link href="/upload" className="btn btn-primary btn-sm mt-3">
           Start your first run
         </Link>
       </div>
     );
   }
   return (
-    <section
-      aria-label="All runs"
-      className="flex min-h-[20rem] flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-surface lg:min-h-0"
-    >
+    <section aria-label="All runs" className="flex min-h-0 flex-1 flex-col">
       <div className="hidden shrink-0 grid-cols-[minmax(0,1fr)_6.5rem_6rem_9rem_7rem] gap-x-4 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-medium text-slate-500 sm:grid">
         <span>Run</span>
         <span>Status</span>

@@ -137,7 +137,9 @@ describe('InvoiceView previous and next invoice', () => {
     first.unmount();
 
     render(<InvoiceView invoiceId="inv-3" />);
-    const done = await screen.findByRole('link', { name: /All runs You reached the last invoice/ });
+    const done = await screen.findByRole('link', {
+      name: /Dashboard You reached the last invoice/,
+    });
     expect(done.getAttribute('href')).toBe('/runs');
   });
 });

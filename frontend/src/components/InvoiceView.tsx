@@ -77,7 +77,7 @@ export function InvoiceView({ invoiceId }: { invoiceId: string }) {
     : { href: `/runs/${invoice.batchId}`, label: 'Run overview', hint: 'Back to the whole run' };
   const next: NavTarget = after
     ? { href: `/invoices/${after.id}`, label: 'Next invoice', hint: after.fileName }
-    : { href: '/runs', label: 'All runs', hint: 'You reached the last invoice' };
+    : { href: '/runs', label: 'Dashboard', hint: 'You reached the last invoice' };
 
   const tabs: TabItem[] = [
     ...(decided

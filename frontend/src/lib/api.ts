@@ -1,4 +1,11 @@
-import type { BatchDetail, BatchSummary, Invoice, SampleFile } from './types';
+import type {
+  BatchDetail,
+  BatchSummary,
+  DashboardSummary,
+  Invoice,
+  InvoicePage,
+  SampleFile,
+} from './types';
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
@@ -88,6 +95,40 @@ export function getInvoice(invoiceId: string): Promise<Invoice> {
 export async function listBatches(): Promise<BatchSummary[]> {
   const result = await request<{ items: BatchSummary[] }>('/api/batches');
   return result.items;
+}
+
+/**
+ * Loads the dashboard counts across all uploaded invoices.
+ */
+export function getDashboard(): Promise<DashboardSummary> {
+  return request<DashboardSummary>('/api/dashboard');
+}
+
+export interface InvoiceFilters {
+  search: string;
+  decision: string;
+}
+
+/**
+ * Loads one page of uploaded invoices matching the search text and decision filter.
+ */
+export function listInvoices(
+  filters: InvoiceFilters,
+  page: number,
+  pageSize = 20,
+): Promise<InvoicePage> {
+  const query = new URLSearchParams({
+    uploaded: 'true',
+    page: String(page),
+    pageSize: String(pageSize),
+  });
+  if (filters.search.trim() !== '') {
+    query.set('search', filters.search.trim());
+  }
+  if (filters.decision !== '') {
+    query.set('decision', filters.decision);
+  }
+  return request<InvoicePage>(`/api/invoices?${query.toString()}`);
 }
 
 /**
