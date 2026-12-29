@@ -277,7 +277,7 @@ export function Lifecycle() {
               aria-label={`${stage.title}: ${stage.detail}`}
               onClick={() => choose(index)}
               onFocus={() => choose(index)}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold transition-transform duration-200 focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 focus:outline-none"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-sm font-bold transition-transform duration-200 focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 focus:outline-none"
               style={{
                 backgroundColor: stage.color,
                 color: `var(--stage-text-${index + 1})`,

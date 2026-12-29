@@ -32,13 +32,13 @@
   --page-bg: #f4f4f2;
   --page-dot: rgba(24, 24, 27, 0.08);
   --page-wash: #ffffff;
-  --stage-1: #f7c873;
-  --stage-2: #f2ac4a;
-  --stage-3: #e8912d;
-  --stage-4: #cf7a1f;
-  --stage-5: #a8601a;
-  --stage-6: #6f4a22;
-  --stage-7: #2b2f3a;
+  --stage-1: #f6c35b;
+  --stage-2: #f0a73a;
+  --stage-3: #e58f26;
+  --stage-4: #cf7a21;
+  --stage-5: #b2661d;
+  --stage-6: #965519;
+  --stage-7: #7e4616;
   --stage-text-1: #1a1d26;
   --stage-text-2: #1a1d26;
   --stage-text-3: #1a1d26;
@@ -53,20 +53,6 @@
   --page-bg: #0f1115;
   --page-dot: rgba(255, 255, 255, 0.06);
   --page-wash: rgba(255, 255, 255, 0.03);
-  --stage-1: #6b4a17;
-  --stage-2: #8a5f1c;
-  --stage-3: #ad7722;
-  --stage-4: #d19230;
-  --stage-5: #e8ad4e;
-  --stage-6: #f3c97f;
-  --stage-7: #f7e3bb;
-  --stage-text-1: #ffffff;
-  --stage-text-2: #ffffff;
-  --stage-text-3: #ffffff;
-  --stage-text-4: #1a1d26;
-  --stage-text-5: #1a1d26;
-  --stage-text-6: #1a1d26;
-  --stage-text-7: #1a1d26;
   --color-surface: #171a21;
   --color-ink: #f1f3f6;
   --color-on-ink: #14161b;
@@ -135,6 +121,39 @@ body {
   background-attachment: fixed, scroll;
 }
 
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-transparent px-4 py-2 text-sm font-semibold transition-colors focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed;
+  }
+  .btn-sm {
+    @apply px-3 py-1.5 text-xs;
+  }
+  .btn-lg {
+    @apply px-6 py-3 text-base;
+  }
+  .btn-icon {
+    @apply h-9 w-9 shrink-0 p-0;
+  }
+  .btn-primary {
+    @apply bg-ink text-on-ink hover:bg-ink-hover disabled:bg-slate-300 disabled:text-slate-500;
+  }
+  .btn-secondary {
+    @apply border-slate-300 bg-surface text-slate-900 hover:border-accent-500 hover:bg-accent-50 disabled:border-transparent disabled:bg-slate-100 disabled:text-slate-500;
+  }
+  .btn-accent {
+    @apply bg-accent-500 text-slate-900 hover:bg-accent-400 disabled:opacity-40;
+  }
+  .btn-soft {
+    @apply bg-accent-100 text-accent-700 hover:bg-accent-200;
+  }
+  .btn-quiet {
+    @apply text-slate-600 hover:bg-slate-100 hover:text-slate-900;
+  }
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+  }
+}
+
 .tabular {
   font-variant-numeric: tabular-nums;
 }
@@ -195,7 +214,7 @@ body {
   stroke-dashoffset: 1;
   animation: ring-draw 0.8s ease-out forwards;
   animation-delay: calc(var(--i) * 0.22s);
-  opacity: 0.6;
+  opacity: 0.72;
   cursor: pointer;
   transition:
     opacity 0.3s ease,

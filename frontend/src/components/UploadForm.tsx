@@ -22,7 +22,7 @@ import { Tabs } from './Tabs';
 
 const MAX_FILES = 50;
 const INPUT =
-  'mt-1 w-full rounded-md border border-slate-300 bg-surface px-3 py-1.5 text-sm focus:border-accent-500 focus:ring-2 focus:ring-accent-500/30 focus:outline-none';
+  'mt-1 w-full rounded-lg border border-slate-300 bg-surface px-3 py-1.5 text-sm focus:border-accent-500 focus:ring-2 focus:ring-accent-500/30 focus:outline-none';
 
 /**
  * Builds the label of the run button from the number of selected files.
@@ -50,7 +50,7 @@ function FileRows({ files, onRemove }: { files: File[]; onRemove: (file: File) =
             type="button"
             onClick={() => onRemove(file)}
             aria-label={`Remove ${file.name}`}
-            className="rounded px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-red-700 focus:ring-2 focus:ring-accent-500 focus:outline-none"
+            className="btn btn-quiet btn-sm hover:text-red-700"
           >
             Remove
           </button>
@@ -222,7 +222,7 @@ export function UploadForm({ nextLabel }: { nextLabel?: string }) {
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="mt-2 rounded-md bg-ink px-4 py-1.5 text-sm font-semibold text-on-ink hover:bg-ink-hover focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 focus:outline-none"
+              className="btn btn-primary mt-2"
             >
               Choose files
             </button>
@@ -253,11 +253,7 @@ export function UploadForm({ nextLabel }: { nextLabel?: string }) {
               <ErrorBox message={error} />
             </div>
           ) : null}
-          <button
-            type="submit"
-            disabled={!ready}
-            className="mt-2 w-full rounded-md bg-ink px-5 py-2 text-sm font-semibold text-on-ink hover:bg-ink-hover focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-300"
-          >
+          <button type="submit" disabled={!ready} className="btn btn-primary mt-2 w-full">
             {busy ? 'Starting...' : runLabel(files.length)}
           </button>
           <p className="mt-2 text-xs text-slate-500">
@@ -318,7 +314,7 @@ export function UploadForm({ nextLabel }: { nextLabel?: string }) {
                       disabled={added}
                       onClick={() => void addSample(sample.fileName)}
                       aria-label={`Add ${info?.title ?? sample.fileName}`}
-                      className="shrink-0 rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-800 hover:border-accent-500 hover:bg-accent-50 focus:ring-2 focus:ring-accent-500 focus:outline-none disabled:border-transparent disabled:bg-slate-100 disabled:text-slate-500"
+                      className="btn btn-secondary btn-sm shrink-0"
                     >
                       {added ? 'Added' : 'Add'}
                     </button>
@@ -350,7 +346,7 @@ export function UploadForm({ nextLabel }: { nextLabel?: string }) {
                       disabled={!detailsReady || busy}
                       onClick={() => void startSampleRun(set.count)}
                       aria-label={`Start ${set.title} - ${set.count} invoices`}
-                      className="shrink-0 rounded-md bg-accent-500 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-accent-400 focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+                      className="btn btn-accent shrink-0"
                     >
                       Start
                     </button>

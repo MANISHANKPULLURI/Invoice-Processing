@@ -33,11 +33,7 @@ export function EmailDraftBox({ draft }: { draft: EmailDraft }) {
         {draft.body}
       </pre>
       <div className="border-t border-slate-200 px-4 py-3">
-        <button
-          type="button"
-          onClick={() => void copy()}
-          className="rounded-md bg-ink px-3.5 py-2 text-sm font-semibold text-on-ink hover:bg-ink-hover focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 focus:outline-none"
-        >
+        <button type="button" onClick={() => void copy()} className="btn btn-primary btn-sm">
           {copied ? 'Copied' : 'Copy email'}
         </button>
       </div>

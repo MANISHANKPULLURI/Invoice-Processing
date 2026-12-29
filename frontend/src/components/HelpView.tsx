@@ -330,10 +330,7 @@ export function HelpView() {
           <p className="text-sm text-slate-600">How the app decides, and what each screen shows.</p>
         </div>
         {from && backLabel ? (
-          <Link
-            href={from}
-            className="rounded-full border border-slate-300 bg-surface px-4 py-1.5 text-sm font-medium text-slate-800 hover:border-accent-500 focus:ring-2 focus:ring-accent-500 focus:outline-none"
-          >
+          <Link href={from} className="btn btn-secondary btn-sm">
             &larr; Back to {backLabel}
           </Link>
         ) : null}

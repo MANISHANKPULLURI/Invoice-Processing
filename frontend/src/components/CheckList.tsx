@@ -21,7 +21,7 @@ function AttentionRow({ check }: { check: CheckResult }) {
     >
       <div className="flex flex-wrap items-center gap-2">
         <span
-          className={`rounded px-2 py-0.5 text-xs font-bold ${
+          className={`rounded-full px-2 py-0.5 text-xs font-bold ${
             failed ? 'bg-red-50 text-red-800' : 'bg-slate-100 text-slate-700'
           }`}
         >
@@ -32,7 +32,7 @@ function AttentionRow({ check }: { check: CheckResult }) {
         </span>
         <span className="font-mono text-xs text-slate-400">{check.code}</span>
         {check.severity === 'FRAUD' ? (
-          <span className="rounded bg-red-700 px-2 py-0.5 text-xs font-bold text-white">
+          <span className="rounded-full bg-red-700 px-2.5 py-0.5 text-xs font-bold text-white">
             FRAUD RISK
           </span>
         ) : null}
@@ -46,11 +46,11 @@ function AttentionRow({ check }: { check: CheckResult }) {
       </p>
       {failed ? (
         <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
-          <div className="rounded-md bg-red-50 p-2.5">
+          <div className="rounded-lg bg-red-50 p-2.5">
             <dt className="text-xs font-semibold text-red-800">On the invoice</dt>
             <dd className="break-words text-slate-900">{check.invoiceValue ?? 'Not stated'}</dd>
           </div>
-          <div className="rounded-md bg-slate-50 p-2.5 ring-1 ring-slate-200 ring-inset">
+          <div className="rounded-lg bg-slate-50 p-2.5 ring-1 ring-slate-200 ring-inset">
             <dt className="text-xs font-semibold text-slate-700">Expected</dt>
             <dd className="break-words text-slate-900">{check.expectedValue ?? 'Not stated'}</dd>
           </div>
@@ -87,7 +87,7 @@ export function CheckList({ checks }: { checks: CheckResult[] }) {
             type="button"
             aria-expanded={showPassed}
             onClick={() => setShowPassed(!showPassed)}
-            className="flex items-center gap-2 text-sm font-semibold text-slate-700 hover:text-slate-900 focus:ring-2 focus:ring-accent-500 focus:outline-none"
+            className="btn btn-quiet btn-sm -ml-2"
           >
             <span className={`transition-transform ${showPassed ? 'rotate-90' : ''}`}>
               <Icon name="arrow-right" className="h-4 w-4" />

@@ -132,10 +132,15 @@ export function RunView({ batchId }: { batchId: string }) {
             {data.submitterName}.{finished ? '' : ' You can leave this page. The run keeps going.'}
           </p>
         </div>
-        <JourneyBar
-          current={2}
-          links={['/', '/upload', `/runs/${batchId}`, target ? `/invoices/${target.id}` : null]}
-        />
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href="/runs" className="btn btn-secondary btn-sm">
+            All runs
+          </Link>
+          <JourneyBar
+            current={2}
+            links={['/', '/upload', `/runs/${batchId}`, target ? `/invoices/${target.id}` : null]}
+          />
+        </div>
       </div>
 
       {error ? <ErrorBox message={error} /> : null}
@@ -176,10 +181,7 @@ export function RunView({ batchId }: { batchId: string }) {
             <HelpLink topic="outcomes">What do these outcomes mean?</HelpLink>
           </p>
           {finished ? (
-            <a
-              href={reportUrl(batchId)}
-              className="mt-4 flex items-center justify-center gap-2 rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-900 hover:border-accent-500 hover:bg-accent-50 focus:ring-2 focus:ring-accent-500 focus:outline-none"
-            >
+            <a href={reportUrl(batchId)} className="btn btn-secondary mt-4 w-full">
               <Icon name="file" className="h-4 w-4" />
               Download PDF report
             </a>

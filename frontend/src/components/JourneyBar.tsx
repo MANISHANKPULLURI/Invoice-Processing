@@ -38,14 +38,14 @@ export function JourneyBar({ current, links }: { current: number; links: Array<s
             {href && state !== 'current' ? (
               <Link
                 href={href}
-                className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium hover:bg-slate-100 focus:ring-2 focus:ring-accent-500 focus:outline-none ${style}`}
+                className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-medium hover:bg-slate-100 focus:ring-2 focus:ring-accent-500 focus:outline-none ${style}`}
               >
                 {body}
               </Link>
             ) : (
               <span
                 aria-current={state === 'current' ? 'step' : undefined}
-                className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium ${style}`}
+                className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-medium ${style}`}
               >
                 {body}
               </span>

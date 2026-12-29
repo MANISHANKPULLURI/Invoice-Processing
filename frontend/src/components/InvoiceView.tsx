@@ -140,12 +140,12 @@ export function InvoiceView({ invoiceId }: { invoiceId: string }) {
                   <div className="flex flex-wrap items-center gap-2">
                     <DecisionBadge decision={invoice.decision} />
                     {invoice.extractionSource === 'SAVED' ? (
-                      <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
                         Saved extraction
                       </span>
                     ) : null}
                     {invoice.hasTextLayer === false ? (
-                      <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
                         Scanned document
                       </span>
                     ) : null}

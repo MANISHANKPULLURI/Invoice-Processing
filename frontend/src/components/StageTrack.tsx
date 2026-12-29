@@ -35,7 +35,7 @@ export function StageTrack({ invoice }: { invoice: Invoice }) {
       {STAGES.map(({ stage, label }) => {
         const status = stageStatus(invoice, stage);
         return (
-          <li key={stage} className={`rounded-md px-2 py-1 text-xs font-medium ${STYLE[status]}`}>
+          <li key={stage} className={`rounded-lg px-2 py-1 text-xs font-medium ${STYLE[status]}`}>
             {label}: {TEXT[status]}
           </li>
         );
