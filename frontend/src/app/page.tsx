@@ -16,8 +16,8 @@ const FACTS = [
 export default function HomePage() {
   return (
     <div className="flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
-      <AppNav />
-      <main className="mx-auto flex w-full max-w-6xl min-h-0 flex-1 flex-col gap-8 px-4 py-6 sm:px-6 lg:grid lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)] lg:items-center lg:gap-10">
+      <AppNav minimal />
+      <main className="mx-auto flex w-full max-w-6xl min-h-0 flex-1 flex-col gap-10 px-4 py-8 sm:px-6 lg:grid lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)] lg:items-center lg:gap-20 lg:py-10">
         <section className="mx-auto w-full max-w-md space-y-6 text-center">
           <div className="flex justify-center">
             <JourneyBar current={0} links={['/', null, null, null]} />
@@ -53,7 +53,10 @@ export default function HomePage() {
           </Link>
         </section>
 
-        <section aria-label="How an invoice moves" className="min-h-0 lg:h-full lg:py-2">
+        <section
+          aria-label="How an invoice moves"
+          className="mx-auto min-h-0 w-full max-w-[28rem] lg:h-full"
+        >
           <Lifecycle />
         </section>
       </main>

@@ -32,7 +32,20 @@
   --page-bg: #f4f4f2;
   --page-dot: rgba(24, 24, 27, 0.08);
   --page-wash: #ffffff;
-  --stage-2: #2b2f3a;
+  --stage-1: #f7c873;
+  --stage-2: #f2ac4a;
+  --stage-3: #e8912d;
+  --stage-4: #cf7a1f;
+  --stage-5: #a8601a;
+  --stage-6: #6f4a22;
+  --stage-7: #2b2f3a;
+  --stage-text-1: #1a1d26;
+  --stage-text-2: #1a1d26;
+  --stage-text-3: #1a1d26;
+  --stage-text-4: #ffffff;
+  --stage-text-5: #ffffff;
+  --stage-text-6: #ffffff;
+  --stage-text-7: #ffffff;
 }
 
 .dark {
@@ -40,7 +53,20 @@
   --page-bg: #0f1115;
   --page-dot: rgba(255, 255, 255, 0.06);
   --page-wash: rgba(255, 255, 255, 0.03);
-  --stage-2: #8a95ab;
+  --stage-1: #6b4a17;
+  --stage-2: #8a5f1c;
+  --stage-3: #ad7722;
+  --stage-4: #d19230;
+  --stage-5: #e8ad4e;
+  --stage-6: #f3c97f;
+  --stage-7: #f7e3bb;
+  --stage-text-1: #ffffff;
+  --stage-text-2: #ffffff;
+  --stage-text-3: #ffffff;
+  --stage-text-4: #1a1d26;
+  --stage-text-5: #1a1d26;
+  --stage-text-6: #1a1d26;
+  --stage-text-7: #1a1d26;
   --color-surface: #171a21;
   --color-ink: #f1f3f6;
   --color-on-ink: #14161b;

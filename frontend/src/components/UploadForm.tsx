@@ -15,6 +15,7 @@ import { fetchSampleFile, listSamples, runSamples, uploadBatch } from '../lib/ap
 import { formatKb } from '../lib/format';
 import { BULK_SETS, SAMPLE_INFO } from '../lib/labels';
 import type { SampleFile } from '../lib/types';
+import { HelpLink } from './HelpLink';
 import { Icon } from './Icon';
 import { ErrorBox } from './StatusMessage';
 import { Tabs } from './Tabs';
@@ -330,7 +331,10 @@ export function UploadForm({ nextLabel }: { nextLabel?: string }) {
           {tab === 'mixes' ? (
             <div>
               <p className="px-4 pt-4 text-sm text-slate-600">
-                Each mix starts straight away on the server and needs your name and email.
+                Each mix starts straight away on the server and needs your name and email.{' '}
+                <HelpLink topic="samples" className="font-medium text-accent-700 hover:underline">
+                  What is in each mix?
+                </HelpLink>
               </p>
               <ul className="divide-y divide-slate-100">
                 {BULK_SETS.map((set) => (

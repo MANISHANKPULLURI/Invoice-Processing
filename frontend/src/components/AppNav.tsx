@@ -5,26 +5,27 @@ import { usePathname } from 'next/navigation';
 import { useRuns } from '../hooks/useRuns';
 import { ThemeToggle } from './ThemeToggle';
 
-const LINKS = [
+const WORK_LINKS = [
   { href: '/', label: 'Home' },
   { href: '/upload', label: 'New run' },
   { href: '/runs', label: 'Runs' },
 ];
 
 /**
- * Renders the top bar with the brand, the main links and a shortcut to a run in progress.
+ * Renders the top bar with the brand at the left corner, the main links and a shortcut to a run in progress.
  */
-export function AppNav() {
+export function AppNav({ minimal = false }: { minimal?: boolean }) {
   const pathname = usePathname();
   const { data } = useRuns();
   const active = (data ?? []).filter((run) => !run.complete);
-  const latest = active[0];
+  const latest = minimal ? undefined : active[0];
+  const links = [...(minimal ? [] : WORK_LINKS), { href: '/help', label: 'Help' }];
 
   return (
     <header className="shrink-0 border-b border-slate-200 bg-surface/90 backdrop-blur">
       <nav
         aria-label="Main"
-        className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3 sm:px-6"
+        className="flex w-full flex-wrap items-center gap-x-8 gap-y-2 px-5 py-3 sm:px-8"
       >
         <Link
           href="/"
@@ -34,7 +35,7 @@ export function AppNav() {
           Invoice Processing
         </Link>
         <ul className="flex items-center gap-5">
-          {LINKS.map((link) => (
+          {links.map((link) => (
             <li key={link.href}>
               <Link
                 href={link.href}

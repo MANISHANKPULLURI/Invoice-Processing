@@ -11,6 +11,7 @@ import { CheckList } from './CheckList';
 import { DecisionBadge } from './DecisionBadge';
 import { EmailDraftBox } from './EmailDraftBox';
 import { FieldsTable } from './FieldsTable';
+import { HelpLink } from './HelpLink';
 import { Icon } from './Icon';
 import { JourneyBar } from './JourneyBar';
 import { PageNav, type NavTarget } from './PageNav';
@@ -151,6 +152,9 @@ export function InvoiceView({ invoiceId }: { invoiceId: string }) {
                   </div>
                 </div>
                 <p className="mt-3 text-sm leading-snug text-slate-800">{invoice.reason}</p>
+                <p className="mt-2">
+                  <HelpLink topic="outcomes">What do approve, hold and reject mean?</HelpLink>
+                </p>
               </section>
 
               <section

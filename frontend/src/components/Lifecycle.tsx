@@ -6,7 +6,7 @@ import { InvoiceMark } from './InvoiceMark';
 const STAGES = [
   {
     title: 'Upload',
-    color: '#f2a33a',
+    color: 'var(--stage-1)',
     actor: 'You',
     detail: 'Drop in one invoice or a batch of up to 50 PDFs. Text PDFs and scans both work.',
   },
@@ -18,34 +18,34 @@ const STAGES = [
   },
   {
     title: 'Extract',
-    color: '#e4572e',
+    color: 'var(--stage-3)',
     actor: 'AI',
     detail:
       'AI copies the vendor, number, PO, items, tax, total and bank details, with the words it saw. It never decides.',
   },
   {
     title: 'Validate',
-    color: '#8e3b8c',
+    color: 'var(--stage-4)',
     actor: 'The app',
     detail: 'Amounts become exact paise, dates get one standard form, GSTIN and IFSC are tidied.',
   },
   {
     title: 'Match',
-    color: '#9c6644',
+    color: 'var(--stage-5)',
     actor: 'The app',
     detail:
       '15 fixed rules compare it with approved vendors, purchase orders, past invoices and limits.',
   },
   {
     title: 'Decide',
-    color: '#d6457f',
+    color: 'var(--stage-6)',
     actor: 'The app',
     detail:
       'The strictest result wins: approve, hold or reject, with a plain reason for each failed check.',
   },
   {
     title: 'Review',
-    color: '#7a1f3d',
+    color: 'var(--stage-7)',
     actor: 'A person',
     detail:
       'A person handles every hold: approve with a note, reject, or ask the vendor to fix it.',
@@ -171,7 +171,7 @@ export function Lifecycle() {
               y="392"
               textAnchor="middle"
               dominantBaseline="central"
-              fill="#fff"
+              style={{ fill: 'var(--stage-text-1)' }}
               fontSize="26"
               fontWeight="700"
             >
@@ -194,7 +194,7 @@ export function Lifecycle() {
               y="362"
               textAnchor="middle"
               dominantBaseline="central"
-              fill="#fff"
+              style={{ fill: 'var(--stage-text-2)' }}
               fontSize="26"
               fontWeight="700"
             >
@@ -235,7 +235,7 @@ export function Lifecycle() {
                   y={label.y}
                   textAnchor="middle"
                   dominantBaseline="central"
-                  fill="#fff"
+                  style={{ fill: `var(--stage-text-${index + 1})` }}
                   fontSize="26"
                   fontWeight="700"
                 >
@@ -253,7 +253,10 @@ export function Lifecycle() {
             className="pointer-events-none"
           >
             <div className="flex h-full flex-col items-center justify-center text-center">
-              <InvoiceMark color={current?.color ?? '#2b2f3a'} className="h-[88px] w-[70px]" />
+              <InvoiceMark
+                color={current?.color ?? 'var(--stage-7)'}
+                className="h-[88px] w-[70px]"
+              />
               <span className="mt-1 text-[13px] text-slate-500">
                 Step {active + 1} of {STAGES.length}
               </span>
@@ -274,9 +277,10 @@ export function Lifecycle() {
               aria-label={`${stage.title}: ${stage.detail}`}
               onClick={() => choose(index)}
               onFocus={() => choose(index)}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold text-white transition-transform duration-200 focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 focus:outline-none"
+              className="flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold transition-transform duration-200 focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 focus:outline-none"
               style={{
                 backgroundColor: stage.color,
+                color: `var(--stage-text-${index + 1})`,
                 opacity: active === index ? 1 : 0.45,
                 transform: active === index ? 'scale(1.15)' : 'scale(1)',
               }}

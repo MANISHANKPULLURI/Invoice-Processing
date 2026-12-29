@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { CHECK_INFO } from '../lib/labels';
 import type { CheckResult } from '../lib/types';
+import { HelpLink } from './HelpLink';
 import { Icon } from './Icon';
 
 /**
@@ -40,6 +41,9 @@ function AttentionRow({ check }: { check: CheckResult }) {
         <p className="mt-1 text-xs text-slate-500">{CHECK_INFO[check.code]?.explain}</p>
       ) : null}
       <p className="mt-2 text-sm text-slate-800">{check.message}</p>
+      <p className="mt-1">
+        <HelpLink topic={`check-${check.code}`}>What does this check mean?</HelpLink>
+      </p>
       {failed ? (
         <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
           <div className="rounded-md bg-red-50 p-2.5">

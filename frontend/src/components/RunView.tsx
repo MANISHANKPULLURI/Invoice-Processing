@@ -7,6 +7,7 @@ import { reportUrl } from '../lib/api';
 import { formatPaise } from '../lib/format';
 import type { Invoice } from '../lib/types';
 import { DecisionBadge } from './DecisionBadge';
+import { HelpLink } from './HelpLink';
 import { Icon } from './Icon';
 import { JourneyBar } from './JourneyBar';
 import { PageNav } from './PageNav';
@@ -171,6 +172,9 @@ export function RunView({ batchId }: { batchId: string }) {
             <Legend dot="bg-amber-500" label="Hold" value={count('HOLD')} />
             <Legend dot="bg-red-600" label="Reject" value={count('REJECT')} />
           </dl>
+          <p className="mt-3">
+            <HelpLink topic="outcomes">What do these outcomes mean?</HelpLink>
+          </p>
           {finished ? (
             <a
               href={reportUrl(batchId)}

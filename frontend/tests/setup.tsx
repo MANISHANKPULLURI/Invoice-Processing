@@ -6,6 +6,7 @@ GlobalRegistrator.register();
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 export const pushMock = mock((href: string) => href.length);
+export const navState = { path: '/', search: '' };
 export const fetchState: { runs: unknown[] } = { runs: [] };
 
 globalThis.fetch = mock((input: string | URL | Request) => {
@@ -26,7 +27,8 @@ globalThis.fetch = mock((input: string | URL | Request) => {
 
 mock.module('next/navigation', () => ({
   useRouter: () => ({ push: pushMock }),
-  usePathname: () => '/',
+  usePathname: () => navState.path,
+  useSearchParams: () => new URLSearchParams(navState.search),
 }));
 
 mock.module('next/link', () => ({

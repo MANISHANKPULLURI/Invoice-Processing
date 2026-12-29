@@ -14,12 +14,23 @@ describe('HomePage', () => {
     expect(brand.getAttribute('href')).toBe('/');
   });
 
-  test('has a menu with home, new run and runs', () => {
+  test('keeps the home page simple: no runs section, just Help and the theme toggle', () => {
     render(<HomePage />);
 
-    expect(screen.getByRole('link', { name: 'Home' }).getAttribute('href')).toBe('/');
-    expect(screen.getByRole('link', { name: 'New run' }).getAttribute('href')).toBe('/upload');
-    expect(screen.getByRole('link', { name: 'Runs' }).getAttribute('href')).toBe('/runs');
+    expect(screen.queryByRole('link', { name: 'Runs' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'New run' })).toBeNull();
+    expect(screen.queryByText(/runs? in progress/)).toBeNull();
+    expect(screen.getByRole('link', { name: 'Help' }).getAttribute('href')).toBe('/help');
+    expect(screen.getByRole('button', { name: /Switch to (dark|light) mode/ })).toBeTruthy();
+  });
+
+  test('puts the brand at the left corner of a full-width bar', () => {
+    render(<HomePage />);
+
+    const bar = screen.getByRole('navigation', { name: 'Main' });
+    expect(bar.className).toContain('w-full');
+    expect(bar.className).not.toContain('max-w-6xl');
+    expect(bar.firstElementChild?.getAttribute('href')).toBe('/');
   });
 
   test('states only facts about the app and gives one way forward', () => {
