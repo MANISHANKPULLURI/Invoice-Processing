@@ -8,6 +8,7 @@ import { createDashboardRouter } from './routes/dashboard.routes';
 import { createDemoRouter } from './routes/demo.routes';
 import { healthRouter } from './routes/health.routes';
 import { createInvoiceRouter } from './routes/invoice.routes';
+import { createReviewQueueRouter } from './routes/review-queue.routes';
 import { createSampleRouter } from './routes/sample.routes';
 import { createSettingsRouter } from './routes/settings.routes';
 
@@ -22,6 +23,7 @@ export function createApp(context: AppContext): Express {
   app.use('/health', healthRouter);
   app.use('/api/batches', createBatchRouter(context));
   app.use('/api/invoices', createInvoiceRouter(context));
+  app.use('/api/review-queue', createReviewQueueRouter(context));
   app.use('/api/settings', createSettingsRouter(context));
   app.use('/api/dashboard', createDashboardRouter(context));
   app.use('/api/samples', createSampleRouter(context));
