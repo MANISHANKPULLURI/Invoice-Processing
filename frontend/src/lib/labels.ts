@@ -50,3 +50,68 @@ export const MONEY_KEYS = new Set([
   'tax',
   'total',
 ]);
+
+export const CHECK_INFO: Record<string, { title: string; explain: string }> = {
+  DOC_RECEIPT: {
+    title: 'Not a receipt',
+    explain: 'A receipt proves an earlier payment, so it is never paid again.',
+  },
+  DOC_NOT_INVOICE: {
+    title: 'Is a real tax invoice',
+    explain: 'Proforma invoices and credit notes are not bills we can pay.',
+  },
+  MISSING_FIELD: {
+    title: 'Key details are present',
+    explain: 'Invoice number, date, vendor, total and bank details must all be on the invoice.',
+  },
+  TEXT_MISMATCH: {
+    title: 'Matches the PDF text',
+    explain: 'The values read by the AI must really appear in the PDF.',
+  },
+  INVALID_VALUE: {
+    title: 'Values make sense',
+    explain: 'The total is above zero, in rupees, and the date is not in the future.',
+  },
+  ARITHMETIC: {
+    title: 'The numbers add up',
+    explain:
+      'Line items add to the subtotal, and the subtotal plus tax and charges gives the total.',
+  },
+  UNKNOWN_VENDOR: {
+    title: 'Approved vendor',
+    explain: 'The vendor name and GSTIN must match a vendor we have approved.',
+  },
+  BANK_MISMATCH: {
+    title: 'Bank account matches our records',
+    explain: 'A changed bank account is a common fraud, so it must match the vendor on file.',
+  },
+  DUPLICATE: {
+    title: 'Not already paid',
+    explain: 'No approved invoice from this vendor has the same invoice number.',
+  },
+  POSSIBLE_DUPLICATE: {
+    title: 'Not a likely repeat',
+    explain: 'No held or approved invoice has the same vendor, total and date.',
+  },
+  PO_INVALID: {
+    title: 'Valid purchase order',
+    explain: 'The PO must exist and belong to this vendor.',
+  },
+  ITEM_MISMATCH: {
+    title: 'Items match the order',
+    explain: 'Items, rates and quantities must not go beyond the purchase order.',
+  },
+  CHARGE_NOT_ALLOWED: {
+    title: 'No unapproved extra charges',
+    explain: 'Delivery, packing and other charges are only allowed when the PO allows them.',
+  },
+  OVER_PO_LIMIT: {
+    title: 'Within the order budget',
+    explain:
+      'All approved invoices on this PO plus this one must stay within the PO total and tolerance.',
+  },
+  ABOVE_APPROVAL_LIMIT: {
+    title: 'Within the approval limit',
+    explain: 'Invoices above the approval limit need a manager.',
+  },
+};

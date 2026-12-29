@@ -1,32 +1,11 @@
 const STEPS = [
-  {
-    title: 'Upload',
-    text: 'Drop one or many vendor invoice PDFs. Up to 50 files in a batch.',
-  },
-  {
-    title: 'Read',
-    text: 'The text in each PDF is read. A scanned invoice with no text is turned into page images.',
-  },
-  {
-    title: 'Extract',
-    text: 'AI pulls out the vendor, GSTIN, invoice number, date, PO, items, tax, total and bank details, with the exact words it read. The AI never decides.',
-  },
-  {
-    title: 'Validate',
-    text: 'Code cleans every value: amounts become whole paise, dates a standard form, GSTIN and IFSC tidied.',
-  },
-  {
-    title: 'Match',
-    text: '15 rules compare the invoice with approved vendors, purchase orders, past invoices and limits.',
-  },
-  {
-    title: 'Decide',
-    text: 'The strictest result wins: approve, hold or reject, with plain reasons for each failed check.',
-  },
-  {
-    title: 'Review',
-    text: 'A person handles anything on hold: approve with a note, reject, or ask the vendor for a correction.',
-  },
+  { title: 'Upload', text: 'Add invoice PDFs' },
+  { title: 'Read', text: 'Get the text or images' },
+  { title: 'Extract', text: 'AI reads the fields' },
+  { title: 'Validate', text: 'Clean the values' },
+  { title: 'Match', text: '15 rules check it' },
+  { title: 'Decide', text: 'Approve, hold or reject' },
+  { title: 'Review', text: 'A person handles holds' },
 ];
 
 /**
@@ -34,17 +13,17 @@ const STEPS = [
  */
 export function Lifecycle() {
   return (
-    <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
       {STEPS.map((step, index) => (
-        <li key={step.title} className="relative rounded-xl border border-slate-200 bg-white p-4">
+        <li key={step.title} className="rounded-lg border border-slate-200 bg-white p-3">
           <span
             aria-hidden="true"
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-teal-700 text-sm font-semibold text-white"
+            className="flex h-6 w-6 items-center justify-center rounded-full bg-teal-700 text-xs font-semibold text-white"
           >
             {index + 1}
           </span>
-          <h3 className="mt-3 text-base font-semibold text-slate-900">{step.title}</h3>
-          <p className="mt-1 text-sm text-slate-600">{step.text}</p>
+          <h3 className="mt-2 text-sm font-semibold text-slate-900">{step.title}</h3>
+          <p className="text-xs text-slate-600">{step.text}</p>
         </li>
       ))}
     </ol>

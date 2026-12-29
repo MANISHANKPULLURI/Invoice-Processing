@@ -1,0 +1,88 @@
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { cleanup, render, screen } from '@testing-library/react';
+import { AppNav } from '../src/components/AppNav';
+import RunsPage from '../src/app/runs/page';
+import { fetchState } from './setup';
+
+const finished = {
+  id: 'run-done',
+  submitterName: 'Asha Rao',
+  submitterEmail: 'asha@company.example',
+  createdAt: '2026-12-29T10:00:00.000Z',
+  totalInvoices: 5,
+  decided: 5,
+  pending: 0,
+  approved: 1,
+  held: 3,
+  rejected: 1,
+  correctionRequested: 0,
+  amountOnHoldPaise: 15930000,
+  complete: true,
+};
+
+const running = {
+  ...finished,
+  id: 'run-live',
+  totalInvoices: 10,
+  decided: 4,
+  pending: 6,
+  complete: false,
+};
+
+describe('Runs page', () => {
+  beforeEach(() => {
+    fetchState.runs = [];
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  test('shows an empty state with a link to start', async () => {
+    render(<RunsPage />);
+
+    expect(await screen.findByText('No runs yet.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Start your first run' }).getAttribute('href')).toBe(
+      '/upload',
+    );
+  });
+
+  test('lists runs with progress, counts and the amount on hold in rupees', async () => {
+    fetchState.runs = [running, finished];
+    render(<RunsPage />);
+
+    expect(await screen.findByText('In progress: 4 of 10')).toBeTruthy();
+    expect(screen.getByText('Complete')).toBeTruthy();
+    expect(screen.getAllByText(/On hold \u20B91,59,300\.00/).length).toBe(2);
+    const links = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
+    expect(links).toContain('/runs/run-live');
+    expect(links).toContain('/runs/run-done');
+  });
+});
+
+describe('AppNav run shortcut', () => {
+  beforeEach(() => {
+    fetchState.runs = [];
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  test('offers a way back to a run that is still processing', async () => {
+    fetchState.runs = [running, finished];
+    render(<AppNav />);
+
+    const shortcut = await screen.findByRole('link', { name: /1 run in progress/ });
+    expect(shortcut.getAttribute('href')).toBe('/runs/run-live');
+    expect(shortcut.textContent).toContain('4/10 done');
+  });
+
+  test('shows no shortcut when every run is complete', async () => {
+    fetchState.runs = [finished];
+    render(<AppNav />);
+
+    await screen.findByRole('link', { name: 'Runs' });
+    expect(screen.queryByRole('link', { name: /in progress/ })).toBeNull();
+  });
+});

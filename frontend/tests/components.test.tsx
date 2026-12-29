@@ -55,6 +55,9 @@ describe('CheckList', () => {
   test('shows every status and puts failure values side by side', () => {
     render(<CheckList checks={checks} />);
 
+    expect(screen.getByText('Bank account matches our records')).toBeTruthy();
+    expect(screen.getByText('Matches the PDF text')).toBeTruthy();
+    expect(screen.getByText('The numbers add up')).toBeTruthy();
     expect(screen.getByText('FAIL')).toBeTruthy();
     expect(screen.getByText('SKIPPED')).toBeTruthy();
     expect(screen.getByText('PASS')).toBeTruthy();

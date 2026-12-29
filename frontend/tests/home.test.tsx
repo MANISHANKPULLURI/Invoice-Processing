@@ -1,23 +1,6 @@
-import { afterEach, describe, expect, mock, test } from 'bun:test';
+import { afterEach, describe, expect, test } from 'bun:test';
 import { cleanup, render, screen } from '@testing-library/react';
-
-mock.module('next/link', () => ({
-  default: ({
-    href,
-    children,
-    className,
-  }: {
-    href: string;
-    children: unknown;
-    className?: string;
-  }) => (
-    <a href={href} className={className}>
-      {children as string}
-    </a>
-  ),
-}));
-
-const { default: HomePage } = await import('../src/app/page');
+import HomePage from '../src/app/page';
 
 describe('HomePage', () => {
   afterEach(() => {
@@ -31,6 +14,14 @@ describe('HomePage', () => {
     expect(brand.getAttribute('href')).toBe('/');
   });
 
+  test('has a menu with home, new run and runs', () => {
+    render(<HomePage />);
+
+    expect(screen.getByRole('link', { name: 'Home' }).getAttribute('href')).toBe('/');
+    expect(screen.getByRole('link', { name: 'New run' }).getAttribute('href')).toBe('/upload');
+    expect(screen.getByRole('link', { name: 'Runs' }).getAttribute('href')).toBe('/runs');
+  });
+
   test('explains the whole life of an invoice in order', () => {
     render(<HomePage />);
 
@@ -38,24 +29,17 @@ describe('HomePage', () => {
     for (const step of steps) {
       expect(screen.getByRole('heading', { level: 3, name: step })).toBeTruthy();
     }
-    expect(screen.getByRole('heading', { name: 'The life of an invoice' })).toBeTruthy();
   });
 
-  test('explains the three outcomes', () => {
+  test('stays short: one start button and one outcomes line', () => {
     render(<HomePage />);
 
-    expect(screen.getByRole('heading', { level: 3, name: 'Approve' })).toBeTruthy();
-    expect(screen.getByRole('heading', { level: 3, name: 'Hold' })).toBeTruthy();
-    expect(screen.getByRole('heading', { level: 3, name: 'Reject' })).toBeTruthy();
-  });
-
-  test('every start button goes to the upload page', () => {
-    render(<HomePage />);
-
-    const buttons = screen.getAllByRole('link', { name: 'Start processing invoices' });
-    expect(buttons.length).toBe(2);
-    for (const button of buttons) {
-      expect(button.getAttribute('href')).toBe('/upload');
-    }
+    const start = screen.getAllByRole('link', { name: 'Start processing invoices' });
+    expect(start).toHaveLength(1);
+    expect(start[0]?.getAttribute('href')).toBe('/upload');
+    expect(screen.getByText('Approve')).toBeTruthy();
+    expect(screen.getByText('Hold')).toBeTruthy();
+    expect(screen.getByText('Reject')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Who is who' })).toBeNull();
   });
 });

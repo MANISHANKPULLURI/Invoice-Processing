@@ -9,7 +9,8 @@ import {
   type DragEvent,
   type FormEvent,
 } from 'react';
-import { fetchSampleFile, listSamples, uploadBatch } from '../lib/api';
+import { useStoredText } from '../hooks/useStoredText';
+import { fetchSampleFile, listSamples, runSamples, uploadBatch } from '../lib/api';
 import { formatKb } from '../lib/format';
 import type { SampleFile } from '../lib/types';
 import { ErrorBox } from './StatusMessage';
@@ -34,11 +35,10 @@ export function UploadForm() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [samples, setSamples] = useState<SampleFile[]>([]);
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [name, setName] = useStoredText('submitterName');
+  const [email, setEmail] = useStoredText('submitterEmail');
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [loadingAll, setLoadingAll] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -89,21 +89,17 @@ export function UploadForm() {
   }
 
   /**
-   * Downloads the whole 50 invoice sample batch and replaces the selection with it.
+   * Starts a run of the first 10 or 20 sample invoices on the server and opens it.
    */
-  async function loadAllSamples(): Promise<void> {
+  async function startSampleRun(count: 10 | 20): Promise<void> {
     setError(null);
-    setLoadingAll(true);
+    setBusy(true);
     try {
-      const list = await listSamples('batch-50');
-      const loaded = await Promise.all(
-        list.map((sample) => fetchSampleFile(sample.fileName, 'batch-50')),
-      );
-      setFiles(loaded.slice(0, MAX_FILES));
+      const batchId = await runSamples(count, name.trim(), email.trim());
+      router.push(`/runs/${batchId}`);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not load the sample batch.');
-    } finally {
-      setLoadingAll(false);
+      setError(cause instanceof Error ? cause.message : 'Could not start the sample run.');
+      setBusy(false);
     }
   }
 
@@ -123,7 +119,8 @@ export function UploadForm() {
     }
   }
 
-  const ready = files.length > 0 && name.trim() !== '' && email.trim() !== '' && !busy;
+  const detailsReady = name.trim() !== '' && email.trim() !== '';
+  const ready = files.length > 0 && detailsReady && !busy;
 
   return (
     <form onSubmit={(event) => void onSubmit(event)} className="space-y-6">
@@ -199,14 +196,23 @@ export function UploadForm() {
                 {sample.fileName}
               </button>
             ))}
-            <button
-              type="button"
-              onClick={() => void loadAllSamples()}
-              disabled={loadingAll}
-              className="rounded-md border border-teal-700 bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-100 disabled:opacity-60"
-            >
-              {loadingAll ? 'Loading 50 samples...' : 'Load all 50 samples'}
-            </button>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="text-sm text-slate-600">Or run many at once:</span>
+            {([10, 20] as const).map((count) => (
+              <button
+                key={count}
+                type="button"
+                disabled={!detailsReady || busy}
+                onClick={() => void startSampleRun(count)}
+                className="rounded-md border border-teal-700 bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-100 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Run {count} sample invoices
+              </button>
+            ))}
+            {!detailsReady ? (
+              <span className="text-xs text-slate-500">Enter your name and email first.</span>
+            ) : null}
           </div>
         </section>
       ) : null}

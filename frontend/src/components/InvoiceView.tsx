@@ -5,6 +5,7 @@ import { useInvoice } from '../hooks/useInvoice';
 import { pdfUrl } from '../lib/api';
 import { buildEmailDraft } from '../lib/email';
 import { formatTime } from '../lib/format';
+import { BackLink } from './BackLink';
 import { CheckList } from './CheckList';
 import { DecisionBadge } from './DecisionBadge';
 import { EmailDraftBox } from './EmailDraftBox';
@@ -45,9 +46,12 @@ export function InvoiceView({ invoiceId }: { invoiceId: string }) {
   return (
     <div className="space-y-8">
       <div>
-        <Link href={`/runs/${invoice.batchId}`} className="text-sm text-teal-800 hover:underline">
-          Back to run
-        </Link>
+        <div className="flex gap-4">
+          <BackLink href={`/runs/${invoice.batchId}`} label="Back to this run" />
+          <Link href="/runs" className="text-sm font-medium text-teal-800 hover:underline">
+            All runs
+          </Link>
+        </div>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
           {invoice.fields?.invoiceNumber ?? invoice.fileName}
         </h1>
@@ -92,6 +96,10 @@ export function InvoiceView({ invoiceId }: { invoiceId: string }) {
           </Section>
 
           <Section title={`Checks (${failed.length} failed, ${skipped.length} skipped)`}>
+            <p className="text-sm text-slate-600">
+              Each check asks one question. PASS means it is fine, FAIL means there is a problem,
+              and SKIPPED means the information needed to check it was not available.
+            </p>
             <CheckList checks={invoice.checks} />
           </Section>
         </>

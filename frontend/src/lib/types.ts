@@ -107,6 +107,22 @@ export interface BatchDetail {
   progress: BatchProgress;
 }
 
+export interface BatchSummary {
+  id: string;
+  submitterName: string;
+  submitterEmail: string;
+  createdAt: string;
+  totalInvoices: number;
+  decided: number;
+  pending: number;
+  approved: number;
+  held: number;
+  rejected: number;
+  correctionRequested: number;
+  amountOnHoldPaise: number;
+  complete: boolean;
+}
+
 export interface SampleFile {
   fileName: string;
   sizeBytes: number;

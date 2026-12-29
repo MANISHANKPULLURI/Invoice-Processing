@@ -1,3 +1,4 @@
+import { CHECK_INFO } from '../lib/labels';
 import type { CheckResult } from '../lib/types';
 
 const STATUS_STYLE: Record<CheckResult['status'], string> = {
@@ -21,13 +22,19 @@ export function CheckList({ checks }: { checks: CheckResult[] }) {
             <span className={`rounded px-2 py-0.5 text-xs font-bold ${STATUS_STYLE[check.status]}`}>
               {check.status}
             </span>
-            <span className="font-mono text-xs text-slate-700">{check.code}</span>
+            <span className="text-sm font-semibold text-slate-900">
+              {CHECK_INFO[check.code]?.title ?? check.code}
+            </span>
+            <span className="font-mono text-xs text-slate-400">{check.code}</span>
             {check.severity === 'FRAUD' ? (
               <span className="rounded bg-red-700 px-2 py-0.5 text-xs font-bold text-white">
                 FRAUD RISK
               </span>
             ) : null}
           </div>
+          {CHECK_INFO[check.code] ? (
+            <p className="mt-1 text-xs text-slate-500">{CHECK_INFO[check.code]?.explain}</p>
+          ) : null}
           <p className="mt-1 text-sm text-slate-800">{check.message}</p>
           {check.status === 'FAIL' ? (
             <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-2">

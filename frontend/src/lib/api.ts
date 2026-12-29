@@ -1,4 +1,4 @@
-import type { BatchDetail, Invoice, SampleFile } from './types';
+import type { BatchDetail, BatchSummary, Invoice, SampleFile } from './types';
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
@@ -76,25 +76,28 @@ export function getInvoice(invoiceId: string): Promise<Invoice> {
 }
 
 /**
+ * Lists past runs, newest first.
+ */
+export async function listBatches(): Promise<BatchSummary[]> {
+  const result = await request<{ items: BatchSummary[] }>('/api/batches');
+  return result.items;
+}
+
+/**
  * Lists the bundled sample PDFs.
  */
-export async function listSamples(set: 'basic' | 'batch-50' = 'basic'): Promise<SampleFile[]> {
-  const path = set === 'batch-50' ? '/api/samples/batch-50' : '/api/samples';
-  const result = await request<{ items: SampleFile[] }>(path);
+export async function listSamples(): Promise<SampleFile[]> {
+  const result = await request<{ items: SampleFile[] }>('/api/samples');
   return result.items;
 }
 
 /**
  * Downloads a bundled sample PDF as a File ready to upload.
  */
-export async function fetchSampleFile(
-  fileName: string,
-  set: 'basic' | 'batch-50' = 'basic',
-): Promise<File> {
-  const base = set === 'batch-50' ? '/api/samples/batch-50' : '/api/samples';
+export async function fetchSampleFile(fileName: string): Promise<File> {
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${base}/${fileName}`);
+    response = await fetch(`${API_URL}/api/samples/${fileName}`);
   } catch {
     throw new Error('Could not reach the server. Check that the backend is running.');
   }
@@ -102,4 +105,20 @@ export async function fetchSampleFile(
     throw new Error(await readError(response));
   }
   return new File([await response.blob()], fileName, { type: 'application/pdf' });
+}
+
+/**
+ * Starts a run of the first 10 or 20 sample invoices, read on the server.
+ */
+export async function runSamples(
+  count: 10 | 20,
+  submitterName: string,
+  submitterEmail: string,
+): Promise<string> {
+  const result = await request<{ batchId: string }>('/api/samples/run', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ count, submitterName, submitterEmail }),
+  });
+  return result.batchId;
 }
