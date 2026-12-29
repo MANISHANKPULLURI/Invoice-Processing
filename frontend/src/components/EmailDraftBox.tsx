@@ -13,13 +13,19 @@ export function EmailDraftBox({ draft }: { draft: EmailDraft }) {
    * Copies the draft subject and body to the clipboard.
    */
   async function copy(): Promise<void> {
-    await navigator.clipboard.writeText(`Subject: ${draft.subject}\n\n${draft.body}`);
+    const recipient = draft.to === null ? '' : `To: ${draft.to}\n`;
+    await navigator.clipboard.writeText(`${recipient}Subject: ${draft.subject}\n\n${draft.body}`);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }
 
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-4">
+      {draft.to !== null ? (
+        <p className="text-sm text-slate-700">
+          To: <span className="font-medium">{draft.to}</span> (email on file)
+        </p>
+      ) : null}
       <p className="text-sm font-semibold text-slate-900">Subject: {draft.subject}</p>
       <pre className="mt-2 font-sans text-sm whitespace-pre-wrap text-slate-700">{draft.body}</pre>
       <button

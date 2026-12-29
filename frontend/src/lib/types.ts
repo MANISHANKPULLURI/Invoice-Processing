@@ -86,6 +86,13 @@ export interface Invoice {
   checks: CheckResult[];
   reviews: ReviewRecord[];
   audit: AuditEvent[];
+  vendorContact?: VendorContact | null;
+}
+
+export interface VendorContact {
+  name: string;
+  email: string;
+  phone: string;
 }
 
 export interface BatchProgress {

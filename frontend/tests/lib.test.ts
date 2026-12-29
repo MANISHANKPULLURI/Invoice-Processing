@@ -70,6 +70,25 @@ describe('formatPaise', () => {
 });
 
 describe('buildEmailDraft', () => {
+  test('addresses the vendor email on file when it is known', () => {
+    const draft = buildEmailDraft(
+      heldInvoice({
+        vendorContact: {
+          name: 'Kaveri Packaging',
+          email: 'ap@kaveri.example',
+          phone: '+91 90000 00002',
+        },
+      }),
+    );
+
+    expect(draft?.to).toBe('ap@kaveri.example');
+    expect(draft?.body).toContain('Hello Kaveri Packaging,');
+  });
+
+  test('leaves the recipient empty when the vendor is unknown', () => {
+    expect(buildEmailDraft(heldInvoice())?.to).toBeNull();
+  });
+
   test('lists the failed checks for a held invoice', () => {
     const draft = buildEmailDraft(heldInvoice());
 

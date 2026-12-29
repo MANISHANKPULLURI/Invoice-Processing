@@ -1,6 +1,7 @@
 import type { CheckResult, Invoice } from './types';
 
 export interface EmailDraft {
+  to: string | null;
   subject: string;
   body: string;
 }
@@ -40,7 +41,7 @@ export function buildEmailDraft(invoice: Invoice): EmailDraft | null {
       ? `Invoice ${reference} cannot be paid`
       : `Invoice ${reference} is on hold`;
   const body = [
-    `Hello ${invoice.fields?.vendorName ?? 'team'},`,
+    `Hello ${invoice.vendorContact?.name ?? invoice.fields?.vendorName ?? 'team'},`,
     '',
     `We reviewed invoice ${reference} (file ${invoice.fileName}) and cannot pay it yet.`,
     '',
@@ -52,5 +53,5 @@ export function buildEmailDraft(invoice: Invoice): EmailDraft | null {
     'Regards,',
     'Accounts Payable',
   ].join('\n');
-  return { subject, body };
+  return { to: invoice.vendorContact?.email ?? null, subject, body };
 }

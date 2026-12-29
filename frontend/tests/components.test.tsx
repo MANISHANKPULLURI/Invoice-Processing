@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { cleanup, render, screen } from '@testing-library/react';
 import { CheckList } from '../src/components/CheckList';
 import { DecisionBadge } from '../src/components/DecisionBadge';
+import { EmailDraftBox } from '../src/components/EmailDraftBox';
 import { FieldsTable } from '../src/components/FieldsTable';
 import type { CheckResult, Invoice } from '../src/lib/types';
 
@@ -100,5 +101,26 @@ describe('FieldsTable', () => {
     expect(screen.getByText('Invoice No: NOS-101')).toBeTruthy();
     expect(screen.getByText('\u20B959,000.00')).toBeTruthy();
     expect(screen.getAllByText('Not on the document').length).toBeGreaterThan(0);
+  });
+});
+
+describe('EmailDraftBox', () => {
+  afterEach(cleanup);
+
+  test('shows the vendor email on file as the recipient', () => {
+    render(
+      <EmailDraftBox
+        draft={{ to: 'ap@kaveri.example', subject: 'Invoice KAV-1 is on hold', body: 'Hello' }}
+      />,
+    );
+
+    expect(screen.getByText('ap@kaveri.example')).toBeTruthy();
+    expect(screen.getByText('Subject: Invoice KAV-1 is on hold')).toBeTruthy();
+  });
+
+  test('shows no recipient line when the vendor is unknown', () => {
+    render(<EmailDraftBox draft={{ to: null, subject: 'Subject line', body: 'Hello' }} />);
+
+    expect(screen.queryByText(/To:/)).toBeNull();
   });
 });

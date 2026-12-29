@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import type { AppContext } from '../interfaces/app-context';
 import { listInvoicesQuerySchema } from '../schemas/request.schema';
 import type { Invoice } from '../schemas/workflow.schema';
+import { findApprovedVendor } from '../rules/helpers';
 import { appendAudit } from '../services/invoice-log';
 import { HttpError } from '../utils/http-error';
 import { normalizeText } from '../utils/normalize';
@@ -90,7 +91,12 @@ export async function getInvoiceController(
   res: Response,
 ): Promise<void> {
   const invoice = await requireInvoice(context, routeParam(req, 'id'));
-  res.json(invoice);
+  const vendors = await context.repos.vendors.list();
+  const vendor = invoice.fields ? findApprovedVendor(invoice.fields, vendors) : null;
+  res.json({
+    ...invoice,
+    vendorContact: vendor ? { name: vendor.name, email: vendor.email, phone: vendor.phone } : null,
+  });
 }
 
 /**
