@@ -9,6 +9,8 @@ primary_region = 'sin'
   EXTRACT_RATE_DURATION_MS = '60000'
   GROQ_MODEL = 'openai/gpt-oss-120b'
   GROQ_VISION_MODEL = 'qwen/qwen3.8-27b'
+  GROQ_FALLBACK_MODEL = 'openai/gpt-oss-20b'
+  EXTRACT_BATCH_SIZE = '4'
 
 [http_service]
   internal_port = 3000

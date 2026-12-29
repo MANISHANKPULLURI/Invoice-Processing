@@ -22,7 +22,7 @@ async function main(): Promise<void> {
   const context = { repos, queues };
   let workers: RunningWorkers | null = null;
   if (env.RUN_WORKER) {
-    const extractor = await createProductionExtractor();
+    const extractor = await createProductionExtractor(client, APP_REDIS_PREFIX);
     workers = startWorkers({
       context,
       extractor,

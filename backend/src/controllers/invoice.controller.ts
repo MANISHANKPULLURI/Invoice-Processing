@@ -140,6 +140,6 @@ export async function rerunInvoiceController(
   };
   reset = appendAudit(reset, 'System', 'RERUN_REQUESTED', 'Re-run requested through the API.', at);
   await context.repos.invoices.update(reset);
-  const jobId = await context.queues.enqueueExtract(invoice.id, invoice.batchId);
+  const jobId = await context.queues.enqueueExtract([invoice.id], invoice.batchId);
   res.status(202).json({ accepted: true, invoiceId: invoice.id, jobId });
 }

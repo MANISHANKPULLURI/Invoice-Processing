@@ -3,7 +3,7 @@ import { reviewActionSchema } from './workflow.schema';
 
 export const extractJobDataSchema = z.object({
   kind: z.literal('EXTRACT'),
-  invoiceId: z.string().min(1),
+  invoiceIds: z.array(z.string().min(1)).min(1),
   batchId: z.string().min(1),
 });
 export type ExtractJobData = z.infer<typeof extractJobDataSchema>;

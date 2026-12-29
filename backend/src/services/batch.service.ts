@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
+import { env } from '../config/env';
 import type { AppContext } from '../interfaces/app-context';
 import type { UploadFields } from '../schemas/request.schema';
 import { invoiceSchema, type Batch, type Invoice } from '../schemas/workflow.schema';
+import { chunk } from '../utils/chunk';
 import { HttpError } from '../utils/http-error';
 import { appendAudit } from './invoice-log';
 import { seedDemoData } from '../repositories/seed';
@@ -146,8 +148,8 @@ export async function createUploadedBatch(
     throw error;
   }
 
-  for (const invoiceId of invoiceIds) {
-    await context.queues.enqueueExtract(invoiceId, batchId);
+  for (const group of chunk(invoiceIds, env.EXTRACT_BATCH_SIZE)) {
+    await context.queues.enqueueExtract(group, batchId);
   }
 
   return {
@@ -268,54 +270,53 @@ export async function requeueUnfinished(context: AppContext): Promise<{
 }> {
   const invoices = await context.repos.invoices.list();
   const decideBatches = new Set<string>();
-  let extractions = 0;
+  const toExtract = new Map<string, string[]>();
   const at = new Date().toISOString();
 
   for (const invoice of invoices) {
     if (invoice.status === 'DECIDED') {
       continue;
     }
-    if (invoice.status === 'QUEUED' || invoice.status === 'EXTRACTING') {
-      if (invoice.status === 'EXTRACTING') {
-        const reset = appendAudit(
-          { ...invoice, status: 'QUEUED' },
-          'System',
-          'REQUEUED',
-          'Re-queued after an interrupted extraction.',
-          at,
+    const needsExtraction =
+      invoice.status === 'QUEUED' ||
+      invoice.status === 'EXTRACTING' ||
+      (invoice.status === 'DECIDING' && invoice.fields === null);
+    if (needsExtraction) {
+      if (invoice.status !== 'QUEUED') {
+        await context.repos.invoices.update(
+          appendAudit(
+            { ...invoice, status: 'QUEUED' },
+            'System',
+            'REQUEUED',
+            'Re-queued after an interrupted extraction.',
+            at,
+          ),
         );
-        await context.repos.invoices.update(reset);
       }
-      await context.queues.enqueueExtract(invoice.id, invoice.batchId);
-      extractions += 1;
-      continue;
-    }
-    if (invoice.status === 'DECIDING' && invoice.fields === null) {
-      const reset = appendAudit(
-        { ...invoice, status: 'QUEUED' },
-        'System',
-        'REQUEUED',
-        'Re-queued after an interrupted extraction.',
-        at,
-      );
-      await context.repos.invoices.update(reset);
-      await context.queues.enqueueExtract(invoice.id, invoice.batchId);
-      extractions += 1;
+      toExtract.set(invoice.batchId, [...(toExtract.get(invoice.batchId) ?? []), invoice.id]);
       continue;
     }
     if (invoice.status === 'DECIDING') {
-      const reset = appendAudit(
-        { ...invoice, status: 'EXTRACTED' },
-        'System',
-        'REQUEUED',
-        'Resumed decision after an interruption.',
-        at,
+      await context.repos.invoices.update(
+        appendAudit(
+          { ...invoice, status: 'EXTRACTED' },
+          'System',
+          'REQUEUED',
+          'Resumed decision after an interruption.',
+          at,
+        ),
       );
-      await context.repos.invoices.update(reset);
     }
     decideBatches.add(invoice.batchId);
   }
 
+  let extractions = 0;
+  for (const [batchId, ids] of toExtract) {
+    for (const group of chunk(ids, env.EXTRACT_BATCH_SIZE)) {
+      await context.queues.enqueueExtract(group, batchId);
+    }
+    extractions += ids.length;
+  }
   for (const batchId of decideBatches) {
     await context.queues.enqueueDecideBatch(batchId);
   }

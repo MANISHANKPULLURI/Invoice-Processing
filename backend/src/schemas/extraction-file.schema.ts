@@ -7,6 +7,17 @@ export const aiExtractionResponseSchema = z.object({
 });
 export type AiExtractionResponse = z.infer<typeof aiExtractionResponseSchema>;
 
+export const aiBatchResponseSchema = z.object({
+  documents: z.array(
+    z.object({
+      index: z.number().int(),
+      fields: rawInvoiceFieldsSchema,
+      evidence: z.record(z.string(), z.string().nullable()),
+    }),
+  ),
+});
+export type AiBatchResponse = z.infer<typeof aiBatchResponseSchema>;
+
 export const groqChatResponseSchema = z.object({
   choices: z
     .array(

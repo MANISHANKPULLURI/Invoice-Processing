@@ -13,6 +13,8 @@ const envSchema = z.object({
   EXTRACT_RATE_DURATION_MS: z.coerce.number().int().min(100).default(60000),
   GROQ_API_KEY: z.string().default(''),
   GROQ_MODEL: z.string().min(1).default('openai/gpt-oss-120b'),
+  GROQ_FALLBACK_MODEL: z.string().default(''),
+  EXTRACT_BATCH_SIZE: z.coerce.number().int().min(1).max(10).default(4),
   GROQ_VISION_MODEL: z.string().min(1).default('qwen/qwen3.8-27b'),
 });
 

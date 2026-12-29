@@ -57,6 +57,44 @@ export class SavedExtractionFallbackExtractor implements InvoiceExtractor {
   }
 
   /**
+   * Extracts several PDFs, falling back to saved extractions for bundled samples that fail.
+   */
+  async extractMany(pdfs: Buffer[]): Promise<Array<ExtractionResult | Error>> {
+    const outcomes: Array<ExtractionResult | Error> = [];
+    if (this.primary.extractMany) {
+      outcomes.push(...(await this.primary.extractMany(pdfs)));
+    } else {
+      for (const pdf of pdfs) {
+        try {
+          outcomes.push(await this.primary.extract(pdf));
+        } catch (error) {
+          outcomes.push(error instanceof Error ? error : new Error('Unknown extraction error'));
+        }
+      }
+    }
+    return pdfs.map((pdf, index) => {
+      const outcome = outcomes[index] ?? new Error('Extraction did not run.');
+      if (!(outcome instanceof Error)) {
+        return outcome;
+      }
+      const saved = this.saved.get(sha256Hex(pdf));
+      return saved === undefined ? outcome : this.fromSaved(saved);
+    });
+  }
+
+  /**
+   * Builds the extraction result for a saved bundled sample.
+   */
+  private fromSaved(saved: SavedExtraction): ExtractionResult {
+    return extractionResultSchema.parse({
+      fields: saved.fields,
+      evidence: saved.evidence,
+      source: 'SAVED',
+      hasTextLayer: saved.hasTextLayer,
+    });
+  }
+
+  /**
    * Runs the AI extractor first and uses the saved extraction only for a matching bundled PDF.
    */
   async extract(pdf: Buffer): Promise<ExtractionResult> {
@@ -67,12 +105,7 @@ export class SavedExtractionFallbackExtractor implements InvoiceExtractor {
       if (saved === undefined) {
         throw error;
       }
-      return extractionResultSchema.parse({
-        fields: saved.fields,
-        evidence: saved.evidence,
-        source: 'SAVED',
-        hasTextLayer: saved.hasTextLayer,
-      });
+      return this.fromSaved(saved);
     }
   }
 }

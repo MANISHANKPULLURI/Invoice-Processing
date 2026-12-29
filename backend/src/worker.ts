@@ -18,7 +18,7 @@ async function main(): Promise<void> {
   await seedIfEmpty(repos);
   await requeueUnfinished({ repos, queues });
 
-  const extractor = await createProductionExtractor();
+  const extractor = await createProductionExtractor(client, APP_REDIS_PREFIX);
   const workers = startWorkers({
     context: { repos, queues },
     extractor,

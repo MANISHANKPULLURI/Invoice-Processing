@@ -43,12 +43,12 @@ export class RedisJobQueues implements JobQueues {
   }
 
   /**
-   * Adds an extraction job for one invoice.
+   * Adds one extraction job for a group of invoices read together.
    */
-  async enqueueExtract(invoiceId: string, batchId: string): Promise<string> {
+  async enqueueExtract(invoiceIds: string[], batchId: string): Promise<string> {
     const job = await this.extractQueue.add(EXTRACT_QUEUE_NAME, {
       kind: 'EXTRACT',
-      invoiceId,
+      invoiceIds,
       batchId,
     });
     return job.id ?? '';
