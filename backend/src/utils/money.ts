@@ -12,19 +12,22 @@ function groupIndian(rupees: number): string {
 }
 
 /**
- * Formats integer paise as a grouped rupee amount without the currency prefix.
+ * Formats integer paise as a grouped rupee amount with exactly two decimals and no symbol.
  */
 export function formatRupeeAmount(amount: number): string {
-  const absolute = Math.abs(Math.trunc(amount));
-  const rupees = Math.floor(absolute / 100);
-  const paise = String(absolute % 100).padStart(2, '0');
-  return `${groupIndian(rupees)}.${paise}`;
+  if (!Number.isSafeInteger(amount)) {
+    throw new RangeError(`Money must be a whole number of paise, got ${amount}.`);
+  }
+  const absolute = Math.abs(amount);
+  const paise = absolute % 100;
+  const rupees = (absolute - paise) / 100;
+  return `${groupIndian(rupees)}.${String(paise).padStart(2, '0')}`;
 }
 
 /**
- * Formats integer paise as rupees with Indian digit grouping.
+ * Formats integer paise as rupees with the rupee sign and Indian digit grouping.
  */
 export function formatPaise(amount: number): string {
   const sign = amount < 0 ? '-' : '';
-  return `${sign}Rs ${formatRupeeAmount(amount)}`;
+  return `${sign}\u20B9${formatRupeeAmount(amount)}`;
 }

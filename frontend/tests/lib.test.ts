@@ -43,13 +43,29 @@ function heldInvoice(overrides: Partial<Invoice> = {}): Invoice {
 }
 
 describe('formatPaise', () => {
-  test('groups digits the Indian way and keeps paise exact', () => {
-    expect(formatPaise(5900000)).toBe('Rs 59,000');
-    expect(formatPaise(11800000)).toBe('Rs 1,18,000');
-    expect(formatPaise(123456789)).toBe('Rs 12,34,567.89');
-    expect(formatPaise(5)).toBe('Rs 0.05');
-    expect(formatPaise(-250000)).toBe('-Rs 2,500');
+  test('shows rupees with Indian grouping and exactly two decimals', () => {
+    expect(formatPaise(5900000)).toBe('\u20B959,000.00');
+    expect(formatPaise(11800000)).toBe('\u20B91,18,000.00');
+    expect(formatPaise(123456789)).toBe('\u20B912,34,567.89');
+    expect(formatPaise(1234567890)).toBe('\u20B91,23,45,678.90');
+    expect(formatPaise(-250000)).toBe('-\u20B92,500.00');
+  });
+
+  test('is exact at paise and rupee boundaries', () => {
+    expect(formatPaise(0)).toBe('\u20B90.00');
+    expect(formatPaise(1)).toBe('\u20B90.01');
+    expect(formatPaise(5)).toBe('\u20B90.05');
+    expect(formatPaise(99)).toBe('\u20B90.99');
+    expect(formatPaise(100)).toBe('\u20B91.00');
+    expect(formatPaise(101)).toBe('\u20B91.01');
+    expect(formatPaise(-1)).toBe('-\u20B90.01');
+    expect(formatPaise(9007199254740991)).toBe('\u20B99,00,71,99,25,47,409.91');
+  });
+
+  test('handles missing and invalid amounts without throwing', () => {
     expect(formatPaise(null)).toBe('Not stated');
+    expect(formatPaise(10.5)).toBe('Invalid amount');
+    expect(formatPaise(Number.NaN)).toBe('Invalid amount');
   });
 });
 

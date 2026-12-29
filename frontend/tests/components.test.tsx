@@ -95,7 +95,7 @@ describe('FieldsTable', () => {
 
     expect(screen.getByText('NOS-101')).toBeTruthy();
     expect(screen.getByText('Invoice No: NOS-101')).toBeTruthy();
-    expect(screen.getByText('Rs 59,000')).toBeTruthy();
+    expect(screen.getByText('\u20B959,000.00')).toBeTruthy();
     expect(screen.getAllByText('Not on the document').length).toBeGreaterThan(0);
   });
 });

@@ -114,7 +114,8 @@ export function getValidPurchaseOrder(context: CheckContext): PurchaseOrder | nu
  * Computes the lower of the tolerance percentage and the tolerance cap.
  */
 export function computeTolerance(poTotalPaise: number, settings: Settings): number {
-  const percentAmount = Math.floor((poTotalPaise * settings.tolerancePercent) / 100);
+  const basisPoints = Math.round(settings.tolerancePercent * 100);
+  const percentAmount = Math.floor((poTotalPaise * basisPoints) / 10000);
   return Math.max(0, Math.min(percentAmount, settings.toleranceCapPaise));
 }
 

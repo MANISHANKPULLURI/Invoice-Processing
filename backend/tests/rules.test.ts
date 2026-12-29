@@ -78,7 +78,7 @@ describe('decision engine', () => {
     expect(failedCodes(result)).toEqual(['ARITHMETIC', 'CHARGE_NOT_ALLOWED']);
     expect(result.decision).toBe('HOLD');
     expect(result.reason.startsWith('2 checks failed:')).toBe(true);
-    expect(result.reason).toContain('Subtotal plus charges and tax comes to Rs 59,500.00');
+    expect(result.reason).toContain('Subtotal plus charges and tax comes to ₹59,500.00');
     expect(result.reason).toContain('does not allow extra charges');
     expect(result.nextAction).toBeTruthy();
   });
@@ -177,7 +177,7 @@ describe('TEXT_MISMATCH', () => {
     expect(check.status).toBe('FAIL');
     expect(check.severity).toBe('HOLD');
     expect(check.message).toContain('invoice number NOS-101');
-    expect(check.message).toContain('total Rs 59,000.00');
+    expect(check.message).toContain('total ₹59,000.00');
     expect(result.decision).toBe('HOLD');
   });
 
@@ -231,8 +231,8 @@ describe('ARITHMETIC', () => {
     const check = getCheck(result, 'ARITHMETIC');
 
     expect(check.status).toBe('FAIL');
-    expect(check.message).toContain('Line items add up to Rs 49,000.00');
-    expect(check.message).toContain('subtotal says Rs 50,000.00');
+    expect(check.message).toContain('Line items add up to ₹49,000.00');
+    expect(check.message).toContain('subtotal says ₹50,000.00');
     expect(result.decision).toBe('HOLD');
   });
 
@@ -269,8 +269,8 @@ describe('ARITHMETIC', () => {
     expect(getCheck(withinTolerance, 'ARITHMETIC').status).toBe('PASS');
     const check = getCheck(beyondTolerance, 'ARITHMETIC');
     expect(check.status).toBe('FAIL');
-    expect(check.invoiceValue).toBe('Rs 59,001.01');
-    expect(check.expectedValue).toBe('Rs 59,000.00');
+    expect(check.invoiceValue).toBe('₹59,001.01');
+    expect(check.expectedValue).toBe('₹59,000.00');
   });
 
   test('includes charges and discount in the total formula', () => {
@@ -453,7 +453,7 @@ describe('POSSIBLE_DUPLICATE', () => {
 
     expect(check.status).toBe('FAIL');
     expect(check.message).toContain('NOS-999');
-    expect(check.message).toContain('Rs 59,000.00');
+    expect(check.message).toContain('₹59,000.00');
     expect(check.message).toContain('2026-12-10');
     expect(check.message).toContain('approved');
   });
@@ -617,9 +617,9 @@ describe('ITEM_MISMATCH', () => {
     const check = getCheck(result, 'ITEM_MISMATCH');
 
     expect(check.status).toBe('FAIL');
-    expect(check.message).toContain('above the PO rate Rs 5,000.00');
-    expect(check.invoiceValue).toBe('Rs 5,001.00');
-    expect(check.expectedValue).toBe('Rs 5,000.00');
+    expect(check.message).toContain('above the PO rate ₹5,000.00');
+    expect(check.invoiceValue).toBe('₹5,001.00');
+    expect(check.expectedValue).toBe('₹5,000.00');
   });
 
   test('holds a quantity above the PO quantity, including split lines', () => {
@@ -687,8 +687,8 @@ describe('CHARGE_NOT_ALLOWED', () => {
 
     expect(check.status).toBe('FAIL');
     expect(check.severity).toBe('HOLD');
-    expect(check.message).toContain('delivery Rs 500.00');
-    expect(check.invoiceValue).toBe('delivery Rs 500.00');
+    expect(check.message).toContain('delivery ₹500.00');
+    expect(check.invoiceValue).toBe('delivery ₹500.00');
     expect(result.decision).toBe('HOLD');
   });
 
@@ -698,7 +698,7 @@ describe('CHARGE_NOT_ALLOWED', () => {
 
     expect(getCheck(packing, 'CHARGE_NOT_ALLOWED').status).toBe('FAIL');
     expect(getCheck(other, 'CHARGE_NOT_ALLOWED').status).toBe('FAIL');
-    expect(getCheck(other, 'CHARGE_NOT_ALLOWED').message).toContain('other charges Rs 250.00');
+    expect(getCheck(other, 'CHARGE_NOT_ALLOWED').message).toContain('other charges ₹250.00');
   });
 
   test('passes when the PO allows extra charges', () => {
@@ -728,14 +728,14 @@ describe('OVER_PO_LIMIT', () => {
     expect(failedCodes(result)).toEqual(['OVER_PO_LIMIT']);
     expect(check.status).toBe('FAIL');
     expect(check.severity).toBe('HOLD');
-    expect(check.message).toContain('PO-1004 total is Rs 1,18,000.00');
-    expect(check.message).toContain('approved so far is Rs 82,600.00');
-    expect(check.message).toContain('tolerance is Rs 1,000.00');
-    expect(check.message).toContain('available limit is Rs 36,400.00');
-    expect(check.message).toContain('This invoice is Rs 53,100.00');
-    expect(check.message).toContain('Rs 16,700.00 over the limit');
-    expect(check.invoiceValue).toBe('Rs 53,100.00');
-    expect(check.expectedValue).toBe('Rs 36,400.00');
+    expect(check.message).toContain('PO-1004 total is ₹1,18,000.00');
+    expect(check.message).toContain('approved so far is ₹82,600.00');
+    expect(check.message).toContain('tolerance is ₹1,000.00');
+    expect(check.message).toContain('available limit is ₹36,400.00');
+    expect(check.message).toContain('This invoice is ₹53,100.00');
+    expect(check.message).toContain('₹16,700.00 over the limit');
+    expect(check.invoiceValue).toBe('₹53,100.00');
+    expect(check.expectedValue).toBe('₹36,400.00');
     expect(check.nextAction).toContain('buyer amends the PO or disputes');
     expect(result.decision).toBe('HOLD');
   });
@@ -754,8 +754,8 @@ describe('OVER_PO_LIMIT', () => {
     expect(getCheck(runDecision(contextAtLimit), 'OVER_PO_LIMIT').status).toBe('PASS');
     const over = getCheck(runDecision(contextOneRupeeOver), 'OVER_PO_LIMIT');
     expect(over.status).toBe('FAIL');
-    expect(over.invoiceValue).toBe('Rs 20,401.00');
-    expect(over.expectedValue).toBe('Rs 20,400.00');
+    expect(over.invoiceValue).toBe('₹20,401.00');
+    expect(over.expectedValue).toBe('₹20,400.00');
   });
 
   test('uses the lower of the tolerance percentage and the cap', () => {
@@ -784,8 +784,8 @@ describe('OVER_PO_LIMIT', () => {
     expect(getCheck(atAggregatedLimit, 'OVER_PO_LIMIT').status).toBe('PASS');
     const check = getCheck(oneRupeeOver, 'OVER_PO_LIMIT');
     expect(check.status).toBe('FAIL');
-    expect(check.message).toContain('approved so far is Rs 1,02,600.00');
-    expect(check.message).toContain('available limit is Rs 16,400.00');
+    expect(check.message).toContain('approved so far is ₹1,02,600.00');
+    expect(check.message).toContain('available limit is ₹16,400.00');
   });
 
   test('skips without a valid PO or a total', () => {
@@ -813,8 +813,8 @@ describe('ABOVE_APPROVAL_LIMIT', () => {
     const check = getCheck(oneRupeeAbove, 'ABOVE_APPROVAL_LIMIT');
     expect(check.status).toBe('FAIL');
     expect(check.severity).toBe('HOLD');
-    expect(check.invoiceValue).toBe('Rs 59,000.00');
-    expect(check.expectedValue).toBe('Rs 58,999.00');
+    expect(check.invoiceValue).toBe('₹59,000.00');
+    expect(check.expectedValue).toBe('₹58,999.00');
     expect(check.nextAction).toContain('manager');
     expect(oneRupeeAbove.decision).toBe('HOLD');
   });
@@ -826,8 +826,8 @@ describe('ABOVE_APPROVAL_LIMIT', () => {
 
     expect(getCheck(atDefault, 'ABOVE_APPROVAL_LIMIT').status).toBe('PASS');
     expect(aboveCheck.status).toBe('FAIL');
-    expect(aboveCheck.message).toContain('Rs 5,00,001.00');
-    expect(aboveCheck.message).toContain('Rs 5,00,000.00');
+    expect(aboveCheck.message).toContain('₹5,00,001.00');
+    expect(aboveCheck.message).toContain('₹5,00,000.00');
     expect(aboveCheck.message).toContain('manager approval');
   });
 

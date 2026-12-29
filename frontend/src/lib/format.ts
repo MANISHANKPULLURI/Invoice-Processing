@@ -1,20 +1,31 @@
 /**
- * Formats integer paise as rupees with Indian digit grouping.
+ * Inserts Indian digit grouping into a whole rupee amount.
+ */
+function groupIndian(rupees: number): string {
+  const digits = String(rupees);
+  if (digits.length <= 3) {
+    return digits;
+  }
+  const lastThree = digits.slice(-3);
+  const rest = digits.slice(0, -3);
+  return `${rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',')},${lastThree}`;
+}
+
+/**
+ * Formats integer paise as rupees with the rupee sign, Indian grouping and two decimals.
  */
 export function formatPaise(paise: number | null): string {
   if (paise === null) {
     return 'Not stated';
   }
-  const sign = paise < 0 ? '-' : '';
+  if (!Number.isSafeInteger(paise)) {
+    return 'Invalid amount';
+  }
   const absolute = Math.abs(paise);
-  const rupees = Math.floor(absolute / 100);
   const remainder = absolute % 100;
-  const digits = String(rupees);
-  const last3 = digits.slice(-3);
-  const rest = digits.slice(0, -3);
-  const grouped = rest === '' ? last3 : `${rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',')},${last3}`;
-  const decimals = remainder === 0 ? '' : `.${String(remainder).padStart(2, '0')}`;
-  return `${sign}Rs ${grouped}${decimals}`;
+  const rupees = (absolute - remainder) / 100;
+  const sign = paise < 0 ? '-' : '';
+  return `${sign}\u20B9${groupIndian(rupees)}.${String(remainder).padStart(2, '0')}`;
 }
 
 /**
