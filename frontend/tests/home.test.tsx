@@ -14,7 +14,7 @@ describe('HomePage', () => {
     expect(brand.getAttribute('href')).toBe('/');
   });
 
-  test('keeps the home page simple: no runs section, just Help and the theme toggle', () => {
+  test('keeps the top bar to the brand, Help and the theme toggle', () => {
     render(<HomePage />);
 
     expect(screen.queryByRole('link', { name: 'Runs' })).toBeNull();
@@ -42,8 +42,9 @@ describe('HomePage', () => {
     expect(screen.getByText('outcomes: approve, hold, reject')).toBeTruthy();
     expect(screen.queryByText(/400 vendor invoices/)).toBeNull();
     expect(screen.queryByText(/You are an accounts payable analyst/)).toBeNull();
-    const next = screen.getByRole('link', { name: /Start with step 1: Upload/ });
+    const next = screen.getByRole('link', { name: /Next Upload invoices/ });
     expect(next.getAttribute('href')).toBe('/upload');
+    expect(screen.queryByRole('link', { name: /Previous/ })).toBeNull();
     expect(screen.queryByRole('link', { name: /View past runs/ })).toBeNull();
   });
 

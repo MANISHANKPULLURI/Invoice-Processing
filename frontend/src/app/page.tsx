@@ -1,8 +1,7 @@
-import Link from 'next/link';
 import { AppNav } from '../components/AppNav';
-import { Icon } from '../components/Icon';
 import { JourneyBar } from '../components/JourneyBar';
 import { Lifecycle } from '../components/Lifecycle';
+import { PageNav } from '../components/PageNav';
 
 const FACTS = [
   { value: '15', label: 'checks on every invoice', tint: 'bg-accent-50 border-accent-200' },
@@ -44,13 +43,9 @@ export default function HomePage() {
             ))}
           </ul>
 
-          <Link
-            href="/upload"
-            className="inline-flex items-center gap-2 rounded-lg bg-ink px-6 py-3 text-base font-semibold text-on-ink hover:bg-ink-hover focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 focus:outline-none"
-          >
-            Start with step 1: Upload
-            <Icon name="arrow-right" className="h-5 w-5 text-accent-400" />
-          </Link>
+          <div className="mx-auto w-fit">
+            <PageNav next={{ href: '/upload', label: 'Upload invoices', hint: 'Step 2' }} />
+          </div>
         </section>
 
         <section

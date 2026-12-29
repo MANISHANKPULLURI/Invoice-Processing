@@ -19,7 +19,7 @@ describe('UploadPage', () => {
     expect(screen.getByRole('heading', { name: 'Upload invoices' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Choose files' })).toBeTruthy();
     expect(screen.getByLabelText('Your name')).toBeTruthy();
-    expect(screen.getAllByRole('link', { name: /Home/ }).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByRole('link', { name: /Previous Home/ })).toBeTruthy();
     const run = screen.getByRole('button', { name: 'Run' }) as HTMLButtonElement;
     expect(run.disabled).toBe(true);
   });
@@ -97,5 +97,12 @@ describe('UploadPage', () => {
     expect((screen.getByLabelText('Your email') as HTMLInputElement).value).toBe(
       'asha@company.example',
     );
+  });
+
+  test('moves on to your runs with Next', async () => {
+    render(<UploadPage />);
+
+    const next = await screen.findByRole('link', { name: /Next Your runs/ });
+    expect(next.getAttribute('href')).toBe('/runs');
   });
 });

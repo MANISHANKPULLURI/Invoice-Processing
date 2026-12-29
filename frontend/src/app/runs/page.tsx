@@ -1,5 +1,5 @@
-import { PageNav } from '../../components/PageNav';
 import { PageShell } from '../../components/PageShell';
+import { RunsNav } from '../../components/RunsNav';
 import { RunsView } from '../../components/RunsView';
 
 /**
@@ -15,10 +15,7 @@ export default function RunsPage() {
         </p>
       </div>
       <RunsView />
-      <PageNav
-        prev={{ href: '/', label: 'Home', hint: 'How it works' }}
-        next={{ href: '/upload', label: 'New run', hint: 'Upload invoices' }}
-      />
+      <RunsNav />
     </PageShell>
   );
 }

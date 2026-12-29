@@ -84,7 +84,38 @@ describe('AppNav run shortcut', () => {
     fetchState.runs = [finished];
     render(<AppNav />);
 
-    await screen.findByRole('link', { name: 'Runs' });
+    await screen.findByRole('link', { name: 'Help' });
+    await new Promise((resolve) => setTimeout(resolve, 60));
     expect(screen.queryByRole('link', { name: /in progress/ })).toBeNull();
+  });
+});
+
+describe('Previous and Next between pages', () => {
+  beforeEach(() => {
+    fetchState.runs = [running, finished];
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  test('the top bar no longer lists every page', async () => {
+    render(<RunsPage />);
+
+    await screen.findByRole('link', { name: 'Help' });
+    for (const name of ['Home', 'New run', 'Runs']) {
+      expect(screen.queryByRole('link', { name })).toBeNull();
+    }
+    expect(screen.getByRole('link', { name: 'Invoice Processing' }).getAttribute('href')).toBe('/');
+  });
+
+  test('the runs page goes back to Upload and on to your latest run', async () => {
+    render(<RunsPage />);
+
+    expect(
+      (await screen.findByRole('link', { name: /Previous Upload/ })).getAttribute('href'),
+    ).toBe('/upload');
+    const next = await screen.findByRole('link', { name: /Next Latest run/ });
+    expect(next.getAttribute('href')).toBe('/runs/run-live');
   });
 });
