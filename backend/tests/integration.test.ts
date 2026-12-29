@@ -16,6 +16,7 @@ import {
   type InvoiceFields,
 } from '../src/schemas/invoice.schema';
 import { batchSchema, invoiceSchema, type Invoice } from '../src/schemas/workflow.schema';
+import { readPdf } from '../src/services/pdf';
 import { requeueUnfinished } from '../src/services/batch.service';
 import { processDecideBatch } from '../src/services/decision.service';
 import { AiRequestError } from '../src/services/groq-extractor';
@@ -567,6 +568,230 @@ describe('batch pipeline', () => {
     expect(invoice.decision).toBe('HOLD');
     expect(invoice.reason).toContain('after 1 attempt,');
     expect(invoice.reason).toContain('per day');
+  });
+
+  test('the same file twice in one batch approves the first and rejects the second as a duplicate', async () => {
+    const pdf = harness.extractor.register(
+      'TWICE-01',
+      nimbusFields({ invoiceNumber: 'NOS-TWICE-01', invoiceDate: '2026-12-16' }),
+    );
+    const batchId = await uploadBatch(harness.app, [
+      { fileName: 'twice-a.pdf', buffer: pdf },
+      { fileName: 'twice-b.pdf', buffer: pdf },
+    ]);
+    const detail = await waitForBatch(harness.app, batchId, 2);
+
+    const first = invoiceByFile(detail, 'twice-a.pdf');
+    const second = invoiceByFile(detail, 'twice-b.pdf');
+    expect(first.decision).toBe('APPROVE');
+    expect(second.decision).toBe('REJECT');
+    expect(failedCodes(second)).toContain('DUPLICATE');
+    expect(second.checks.find((check) => check.code === 'DUPLICATE')?.message).toContain(first.id);
+  });
+
+  test('a held invoice uploaded again is held as a possible duplicate', async () => {
+    const first = harness.extractor.register(
+      'HELD-AGAIN-01',
+      kaveriFields({ invoiceNumber: 'KAV-9001', bankAccount: '999999999999' }),
+    );
+    const firstBatch = await uploadBatch(harness.app, [{ fileName: 'held-1.pdf', buffer: first }]);
+    const firstDetail = await waitForBatch(harness.app, firstBatch, 1);
+    expect(invoiceByFile(firstDetail, 'held-1.pdf').decision).toBe('HOLD');
+
+    const secondBatch = await uploadBatch(harness.app, [{ fileName: 'held-2.pdf', buffer: first }]);
+    const secondDetail = await waitForBatch(harness.app, secondBatch, 1);
+    const again = invoiceByFile(secondDetail, 'held-2.pdf');
+
+    expect(again.decision).toBe('HOLD');
+    expect(failedCodes(again)).toContain('POSSIBLE_DUPLICATE');
+    expect(failedCodes(again)).toContain('BANK_MISMATCH');
+  });
+
+  test('a corrected copy can be uploaded after a correction was requested', async () => {
+    const wrong = harness.extractor.register(
+      'CORRECTION-01',
+      kaveriFields({ invoiceNumber: 'KAV-9100', bankAccount: '999999999999' }),
+    );
+    const wrongBatch = await uploadBatch(harness.app, [{ fileName: 'wrong.pdf', buffer: wrong }]);
+    const wrongInvoice = invoiceByFile(await waitForBatch(harness.app, wrongBatch, 1), 'wrong.pdf');
+    await request(harness.app)
+      .post(`/api/invoices/${wrongInvoice.id}/review`)
+      .send({
+        action: 'REQUEST_CORRECTION',
+        reviewerName: 'Ravi Menon',
+        note: 'Ask for the right bank details.',
+        verifiedByPhone: false,
+      })
+      .expect(202);
+    await waitForInvoice(
+      harness.app,
+      wrongInvoice.id,
+      (invoice) => invoice.decision === 'CORRECTION_REQUESTED',
+    );
+
+    const fixed = harness.extractor.register(
+      'CORRECTION-02',
+      kaveriFields({ invoiceNumber: 'KAV-9100' }),
+    );
+    const fixedBatch = await uploadBatch(harness.app, [{ fileName: 'fixed.pdf', buffer: fixed }]);
+    const corrected = invoiceByFile(await waitForBatch(harness.app, fixedBatch, 1), 'fixed.pdf');
+
+    expect(corrected.decision).toBe('APPROVE');
+    expect(failedCodes(corrected)).toEqual([]);
+  });
+
+  test('a proforma is held and a receipt is rejected', async () => {
+    const proforma = harness.extractor.register(
+      'PROFORMA-01',
+      nimbusFields({ invoiceNumber: 'NOS-PRO-1', documentType: 'PROFORMA' }),
+    );
+    const receipt = harness.extractor.register(
+      'RECEIPT-01',
+      nimbusFields({ invoiceNumber: 'NOS-REC-1', documentType: 'RECEIPT' }),
+    );
+    const batchId = await uploadBatch(harness.app, [
+      { fileName: 'proforma.pdf', buffer: proforma },
+      { fileName: 'receipt.pdf', buffer: receipt },
+    ]);
+    const detail = await waitForBatch(harness.app, batchId, 2);
+
+    const heldProforma = invoiceByFile(detail, 'proforma.pdf');
+    expect(heldProforma.decision).toBe('HOLD');
+    expect(failedCodes(heldProforma)).toContain('DOC_NOT_INVOICE');
+    const rejectedReceipt = invoiceByFile(detail, 'receipt.pdf');
+    expect(rejectedReceipt.decision).toBe('REJECT');
+    expect(failedCodes(rejectedReceipt)).toContain('DOC_RECEIPT');
+  });
+
+  test('an AI timeout is retried and then held for manual review', async () => {
+    const pdf = harness.extractor.registerFailure(
+      'TIMEOUT-01',
+      new AiRequestError('AI request failed: The operation timed out.', null),
+    );
+    const batchId = await uploadBatch(harness.app, [{ fileName: 'timeout.pdf', buffer: pdf }]);
+    const invoice = invoiceByFile(await waitForBatch(harness.app, batchId, 1), 'timeout.pdf');
+
+    expect(invoice.decision).toBe('HOLD');
+    expect(invoice.reason).toContain('after 4 attempts');
+    expect(invoice.reason).toContain('timed out');
+    expect(invoice.stages.find((event) => event.stage === 'EXTRACT')?.status).toBe('FAILED');
+  });
+
+  test('the review queue lists holds with fraud first and then the oldest', async () => {
+    const plain = harness.extractor.register(
+      'QUEUE-PLAIN',
+      missingNumberFields({ invoiceDate: '2026-12-10' }),
+    );
+    const fraud = harness.extractor.register(
+      'QUEUE-FRAUD',
+      kaveriFields({ invoiceNumber: 'KAV-9200', bankAccount: '999999999999' }),
+    );
+    const clean = harness.extractor.register(
+      'QUEUE-CLEAN',
+      nimbusFields({ invoiceNumber: 'NOS-QUEUE-1', invoiceDate: '2026-12-11' }),
+    );
+    const firstBatch = await uploadBatch(harness.app, [{ fileName: 'plain.pdf', buffer: plain }]);
+    await waitForBatch(harness.app, firstBatch, 1);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const secondBatch = await uploadBatch(harness.app, [
+      { fileName: 'fraud.pdf', buffer: fraud },
+      { fileName: 'clean.pdf', buffer: clean },
+    ]);
+    await waitForBatch(harness.app, secondBatch, 2);
+
+    const response = await request(harness.app).get('/api/review-queue');
+    const body = z
+      .object({
+        items: z.array(
+          z.object({
+            fileName: z.string(),
+            fraud: z.boolean(),
+            failedCodes: z.array(z.string()),
+            totalPaise: z.number().nullable(),
+          }),
+        ),
+        total: z.number(),
+        fraud: z.number(),
+      })
+      .parse(response.body);
+
+    expect(body.items.map((item) => item.fileName)).toEqual(['fraud.pdf', 'plain.pdf']);
+    expect(body.items[0]).toMatchObject({ fraud: true, failedCodes: ['BANK_MISMATCH'] });
+    expect(body.items[1]).toMatchObject({ fraud: false, failedCodes: ['MISSING_FIELD'] });
+    expect(body.total).toBe(2);
+    expect(body.fraud).toBe(1);
+  });
+
+  test('the PDF report summarises a run and details held and rejected invoices', async () => {
+    const approved = harness.extractor.register(
+      'REPORT-OK',
+      nimbusFields({ invoiceNumber: 'NOS-REPORT-1', invoiceDate: '2026-12-12' }),
+    );
+    const fraud = harness.extractor.register(
+      'REPORT-FRAUD',
+      kaveriFields({ invoiceNumber: 'KAV-9300', bankAccount: '999999999999' }),
+    );
+    const rejected = harness.extractor.register('REPORT-DUP', duplicateOrionFields());
+    const batchId = await uploadBatch(harness.app, [
+      { fileName: 'report-ok.pdf', buffer: approved },
+      { fileName: 'report-fraud.pdf', buffer: fraud },
+      { fileName: 'report-dup.pdf', buffer: rejected },
+    ]);
+    await waitForBatch(harness.app, batchId, 3);
+
+    const response = await request(harness.app)
+      .get(`/api/batches/${batchId}/report`)
+      .buffer(true)
+      .parse((res, callback) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (chunk: Buffer) => chunks.push(chunk));
+        res.on('end', () => callback(null, Buffer.concat(chunks)));
+      });
+    expect(response.status).toBe(200);
+    expect(response.headers['content-type']).toContain('application/pdf');
+    expect(response.headers['content-disposition']).toContain('batch-report-');
+
+    const reading = await readPdf(Buffer.from(response.body as Buffer));
+    expect(reading.hasTextLayer).toBe(true);
+    for (const expected of [
+      'Invoice batch report',
+      'Approve: 1',
+      'Hold: 1',
+      'Reject: 1',
+      'report-ok.pdf',
+      'report-fraud.pdf',
+      'Held and rejected invoices',
+      'BANK_MISMATCH',
+      'DUPLICATE',
+      'Rs 29,500.00',
+    ]) {
+      expect(reading.text).toContain(expected);
+    }
+    expect(reading.text).not.toContain('\u20B9');
+
+    await request(harness.app).get('/api/batches/does-not-exist/report').expect(404);
+  });
+
+  test('the invoice detail includes the vendor contact for the email draft', async () => {
+    const pdf = harness.extractor.register(
+      'CONTACT-01',
+      kaveriFields({ invoiceNumber: 'KAV-9400', bankAccount: '999999999999' }),
+    );
+    const batchId = await uploadBatch(harness.app, [{ fileName: 'contact.pdf', buffer: pdf }]);
+    const invoice = invoiceByFile(await waitForBatch(harness.app, batchId, 1), 'contact.pdf');
+
+    const response = await request(harness.app).get(`/api/invoices/${invoice.id}`);
+    const body = z
+      .object({
+        vendorContact: z
+          .object({ name: z.string(), email: z.string(), phone: z.string() })
+          .nullable(),
+      })
+      .parse(response.body);
+
+    expect(body.vendorContact?.name).toBe('Kaveri Packaging');
+    expect(body.vendorContact?.email).toContain('@');
+    expect(body.vendorContact?.phone).not.toBe('');
   });
 
   test('requeue on startup resumes an invoice left mid extraction', async () => {
