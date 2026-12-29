@@ -1,0 +1,46 @@
+{
+  "fileName": "08-extra-orion-boxed.pdf",
+  "sha256": "7e812fbf3e10397b692a82552632f68e5cc6d41e903eafdea82a8ed7ef23798a",
+  "hasTextLayer": true,
+  "fields": {
+    "documentType": "TAX_INVOICE",
+    "vendorName": "Orion IT Services",
+    "gstin": "29AABCO3456H1Z7",
+    "invoiceNumber": "ORN-330",
+    "invoiceDate": "2026-12-20",
+    "poNumber": "PO-1003",
+    "lineItems": [
+      {
+        "description": "Annual support plan",
+        "quantity": 1,
+        "unitRate": 3000000,
+        "amount": 3000000
+      }
+    ],
+    "subtotal": 3000000,
+    "delivery": null,
+    "packing": null,
+    "otherCharges": null,
+    "discount": null,
+    "tax": 540000,
+    "total": 3540000,
+    "currency": "INR",
+    "bankAccount": "100000000003",
+    "ifsc": "TEST0000003"
+  },
+  "evidence": {
+    "documentType": "TAX INVOICE",
+    "currency": "INR",
+    "vendorName": "Orion IT Services",
+    "gstin": "29AABCO3456H1Z7",
+    "invoiceNumber": "ORN-330",
+    "invoiceDate": "20/12/2026",
+    "poNumber": "PO-1003",
+    "lineItems": "Annual support plan 1 30,000.00 30,000.00",
+    "subtotal": "30,000.00",
+    "tax": "5,400.00",
+    "total": "35,400.00",
+    "bankAccount": "100000000003",
+    "ifsc": "TEST0000003"
+  }
+}

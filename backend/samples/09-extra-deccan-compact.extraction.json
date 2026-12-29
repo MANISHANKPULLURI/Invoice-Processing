@@ -1,0 +1,46 @@
+{
+  "fileName": "09-extra-deccan-compact.pdf",
+  "sha256": "2607cd157f7ab2e2b280d4033f2f697327ad2c16347c1193194b072bdfc0fb88",
+  "hasTextLayer": true,
+  "fields": {
+    "documentType": "TAX_INVOICE",
+    "vendorName": "Deccan Facility Care",
+    "gstin": "36AABCD4567J1Z8",
+    "invoiceNumber": "DFC-089",
+    "invoiceDate": "2026-12-19",
+    "poNumber": "PO-1004",
+    "lineItems": [
+      {
+        "description": "HOUSEKEEPING SHIFT",
+        "quantity": 25,
+        "unitRate": 100000,
+        "amount": 2500000
+      }
+    ],
+    "subtotal": 2500000,
+    "delivery": null,
+    "packing": null,
+    "otherCharges": null,
+    "discount": null,
+    "tax": 450000,
+    "total": 2950000,
+    "currency": "INR",
+    "bankAccount": "100000000004",
+    "ifsc": "TEST0000004"
+  },
+  "evidence": {
+    "documentType": "TAX INVOICE",
+    "currency": "INR",
+    "vendorName": "Deccan Facility Care",
+    "gstin": "36AABCD4567J1Z8",
+    "invoiceNumber": "DFC-089",
+    "invoiceDate": "19/12/2026",
+    "poNumber": "PO-1004",
+    "lineItems": "HOUSEKEEPING SHIFT 25 1,000.00 25,000.00",
+    "subtotal": "25,000.00",
+    "tax": "4,500.00",
+    "total": "29,500.00",
+    "bankAccount": "100000000004",
+    "ifsc": "TEST0000004"
+  }
+}

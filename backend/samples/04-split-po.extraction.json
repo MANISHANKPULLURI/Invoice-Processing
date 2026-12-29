@@ -1,0 +1,46 @@
+{
+  "fileName": "04-split-po.pdf",
+  "sha256": "4c9b274248690de442c3f0594f8de3007322e102451c0dea4788fc681579f74c",
+  "hasTextLayer": true,
+  "fields": {
+    "documentType": "TAX_INVOICE",
+    "vendorName": "Deccan Facility Care",
+    "gstin": "36AABCD4567J1Z8",
+    "invoiceNumber": "DFC-088",
+    "invoiceDate": "2026-12-15",
+    "poNumber": "PO-1004",
+    "lineItems": [
+      {
+        "description": "Housekeeping shift",
+        "quantity": 45,
+        "unitRate": 100000,
+        "amount": 4500000
+      }
+    ],
+    "subtotal": 4500000,
+    "delivery": null,
+    "packing": null,
+    "otherCharges": null,
+    "discount": null,
+    "tax": 810000,
+    "total": 5310000,
+    "currency": "INR",
+    "bankAccount": "100000000004",
+    "ifsc": "TEST0000004"
+  },
+  "evidence": {
+    "documentType": "TAX INVOICE",
+    "currency": "INR",
+    "vendorName": "Deccan Facility Care",
+    "gstin": "36AABCD4567J1Z8",
+    "invoiceNumber": "DFC-088",
+    "invoiceDate": "15/12/2026",
+    "poNumber": "PO-1004",
+    "lineItems": "Housekeeping shift 45 1,000.00 45,000.00",
+    "subtotal": "45,000.00",
+    "tax": "8,100.00",
+    "total": "53,100.00",
+    "bankAccount": "100000000004",
+    "ifsc": "TEST0000004"
+  }
+}

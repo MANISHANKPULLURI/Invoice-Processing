@@ -1,0 +1,46 @@
+{
+  "fileName": "01-clean.pdf",
+  "sha256": "43be150d767631494d81fbe493d2f78f2621fdab0a5a596155ef5227b0f3758a",
+  "hasTextLayer": true,
+  "fields": {
+    "documentType": "TAX_INVOICE",
+    "vendorName": "Nimbus Office Supplies",
+    "gstin": "36AABCN1234F1Z5",
+    "invoiceNumber": "NOS-101",
+    "invoiceDate": "2026-12-10",
+    "poNumber": "PO-1001",
+    "lineItems": [
+      {
+        "description": "Office chair",
+        "quantity": 10,
+        "unitRate": 500000,
+        "amount": 5000000
+      }
+    ],
+    "subtotal": 5000000,
+    "delivery": null,
+    "packing": null,
+    "otherCharges": null,
+    "discount": null,
+    "tax": 900000,
+    "total": 5900000,
+    "currency": "INR",
+    "bankAccount": "100000000001",
+    "ifsc": "TEST0000001"
+  },
+  "evidence": {
+    "documentType": "TAX INVOICE",
+    "currency": "INR",
+    "vendorName": "Nimbus Office Supplies",
+    "gstin": "36AABCN1234F1Z5",
+    "invoiceNumber": "NOS-101",
+    "invoiceDate": "10/12/2026",
+    "poNumber": "PO-1001",
+    "lineItems": "Office chair 10 5,000.00 50,000.00",
+    "subtotal": "50,000.00",
+    "tax": "9,000.00",
+    "total": "59,000.00",
+    "bankAccount": "100000000001",
+    "ifsc": "TEST0000001"
+  }
+}

@@ -1,0 +1,515 @@
+{
+  "count": 50,
+  "summary": {
+    "APPROVE": 9,
+    "HOLD": 35,
+    "REJECT": 6
+  },
+  "invoices": [
+    {
+      "fileName": "01-nos-401.pdf",
+      "vendorName": "Nimbus Office Supplies",
+      "invoiceNumber": "NOS-401",
+      "poNumber": "PO-1001",
+      "expectedDecision": "APPROVE",
+      "expectedFailedChecks": []
+    },
+    {
+      "fileName": "02-scan.pdf",
+      "vendorName": "Nimbus Office Supplies",
+      "invoiceNumber": null,
+      "poNumber": "PO-1001",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "MISSING_FIELD"
+      ]
+    },
+    {
+      "fileName": "03-nos-402.pdf",
+      "vendorName": "Nimbus Office Supplies",
+      "invoiceNumber": "NOS-402",
+      "poNumber": "PO-1001",
+      "expectedDecision": "APPROVE",
+      "expectedFailedChecks": []
+    },
+    {
+      "fileName": "04-nos-403.pdf",
+      "vendorName": "Nimbus Office Supplies",
+      "invoiceNumber": "NOS-403",
+      "poNumber": "PO-1001",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "OVER_PO_LIMIT"
+      ]
+    },
+    {
+      "fileName": "05-nos-404.pdf",
+      "vendorName": "Nimbus Office Supplies",
+      "invoiceNumber": "NOS-404",
+      "poNumber": "PO-1001",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "BANK_MISMATCH",
+        "OVER_PO_LIMIT"
+      ]
+    },
+    {
+      "fileName": "06-nos-405.pdf",
+      "vendorName": "Nimbus Office Supplies",
+      "invoiceNumber": "NOS-405",
+      "poNumber": "PO-1001",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "DOC_NOT_INVOICE",
+        "OVER_PO_LIMIT"
+      ]
+    },
+    {
+      "fileName": "07-nos-406.pdf",
+      "vendorName": "Nimbus Office Supplies",
+      "invoiceNumber": "NOS-406",
+      "poNumber": null,
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "PO_INVALID"
+      ]
+    },
+    {
+      "fileName": "08-nos-408.pdf",
+      "vendorName": "Nimbus Office Supplies",
+      "invoiceNumber": "NOS-408",
+      "poNumber": "PO-1001",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "ITEM_MISMATCH",
+        "OVER_PO_LIMIT"
+      ]
+    },
+    {
+      "fileName": "09-nos-401.pdf",
+      "vendorName": "Nimbus Office Supplies",
+      "invoiceNumber": "NOS-401",
+      "poNumber": "PO-1001",
+      "expectedDecision": "REJECT",
+      "expectedFailedChecks": [
+        "DUPLICATE",
+        "OVER_PO_LIMIT"
+      ]
+    },
+    {
+      "fileName": "10-kav-501.pdf",
+      "vendorName": "Kaveri Packaging",
+      "invoiceNumber": "KAV-501",
+      "poNumber": "PO-1002",
+      "expectedDecision": "APPROVE",
+      "expectedFailedChecks": []
+    },
+    {
+      "fileName": "11-kav-502.pdf",
+      "vendorName": "Kaveri Packaging",
+      "invoiceNumber": "KAV-502",
+      "poNumber": "PO-1002",
+      "expectedDecision": "APPROVE",
+      "expectedFailedChecks": []
+    },
+    {
+      "fileName": "12-kav-503.pdf",
+      "vendorName": "Kaveri Packaging",
+      "invoiceNumber": "KAV-503",
+      "poNumber": "PO-1002",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "OVER_PO_LIMIT"
+      ]
+    },
+    {
+      "fileName": "13-kav-501.pdf",
+      "vendorName": "Kaveri Packaging",
+      "invoiceNumber": "KAV-501",
+      "poNumber": "PO-1002",
+      "expectedDecision": "REJECT",
+      "expectedFailedChecks": [
+        "DUPLICATE",
+        "OVER_PO_LIMIT"
+      ]
+    },
+    {
+      "fileName": "14-kav-505.pdf",
+      "vendorName": "Kaveri Packaging",
+      "invoiceNumber": "KAV-505",
+      "poNumber": "PO-1002",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "CHARGE_NOT_ALLOWED",
+        "OVER_PO_LIMIT"
+      ]
+    },
+    {
+      "fileName": "15-kav-506.pdf",
+      "vendorName": "Kaveri Packaging",
+      "invoiceNumber": "KAV-506",
+      "poNumber": "PO-1002",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "ITEM_MISMATCH"
+      ]
+    },
+    {
+      "fileName": "16-kav-508.pdf",
+      "vendorName": "Kaveri Packaging",
+      "invoiceNumber": "KAV-508",
+      "poNumber": "PO-5555",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "PO_INVALID"
+      ]
+    },
+    {
+      "fileName": "17-kav-509.pdf",
+      "vendorName": "Kaveri Packaging",
+      "invoiceNumber": "KAV-509",
+      "poNumber": "PO-1002",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "BANK_MISMATCH",
+        "OVER_PO_LIMIT"
+      ]
+    },
+    {
+      "fileName": "18-kav-510.pdf",
+      "vendorName": "Kaveri Packaging",
+      "invoiceNumber": "KAV-510",
+      "poNumber": "PO-1002",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "DOC_NOT_INVOICE",
+        "OVER_PO_LIMIT"
+      ]
+    },
+    {
+      "fileName": "19-kav-511.pdf",
+      "vendorName": "Kaveri Packaging",
+      "invoiceNumber": "KAV-511",
+      "poNumber": "PO-1002",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "DOC_NOT_INVOICE"
+      ]
+    },
+    {
+      "fileName": "20-orn-601.pdf",
+      "vendorName": "Orion IT Services",
+      "invoiceNumber": "ORN-601",
+      "poNumber": "PO-1003",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "OVER_PO_LIMIT"
+      ]
+    },
+    {
+      "fileName": "21-orn-602.pdf",
+      "vendorName": "Orion IT Services",
+      "invoiceNumber": "ORN-602",
+      "poNumber": "PO-1003",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "OVER_PO_LIMIT"
+      ]
+    },
+    {
+      "fileName": "22-orn-603.pdf",
+      "vendorName": "Orion IT Services",
+      "invoiceNumber": "ORN-603",
+      "poNumber": "PO-1003",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "POSSIBLE_DUPLICATE",
+        "OVER_PO_LIMIT"
+      ]
+    },
+    {
+      "fileName": "23-cn-004.pdf",
+      "vendorName": "Orion IT Services",
+      "invoiceNumber": "CN-004",
+      "poNumber": "PO-1003",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "DOC_NOT_INVOICE",
+        "OVER_PO_LIMIT"
+      ]
+    },
+    {
+      "fileName": "24-orn-605.pdf",
+      "vendorName": "Orion IT Services",
+      "invoiceNumber": "ORN-605",
+      "poNumber": "PO-9999",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "PO_INVALID"
+      ]
+    },
+    {
+      "fileName": "25-inv-0045.pdf",
+      "vendorName": "Orion IT Services",
+      "invoiceNumber": "INV/0045",
+      "poNumber": "PO-1003",
+      "expectedDecision": "REJECT",
+      "expectedFailedChecks": [
+        "DUPLICATE",
+        "OVER_PO_LIMIT"
+      ]
+    },
+    {
+      "fileName": "26-orn-606.pdf",
+      "vendorName": "Orion IT Services",
+      "invoiceNumber": "ORN-606",
+      "poNumber": "PO-1003",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "BANK_MISMATCH",
+        "OVER_PO_LIMIT"
+      ]
+    },
+    {
+      "fileName": "27-dfc-701.pdf",
+      "vendorName": "Deccan Facility Care",
+      "invoiceNumber": "DFC-701",
+      "poNumber": "PO-1004",
+      "expectedDecision": "APPROVE",
+      "expectedFailedChecks": []
+    },
+    {
+      "fileName": "28-dfc-702.pdf",
+      "vendorName": "Deccan Facility Care",
+      "invoiceNumber": "DFC-702",
+      "poNumber": "PO-1004",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "MISSING_FIELD"
+      ]
+    },
+    {
+      "fileName": "29-dfc-703.pdf",
+      "vendorName": "Deccan Facility Care",
+      "invoiceNumber": "DFC-703",
+      "poNumber": "PO-1004",
+      "expectedDecision": "APPROVE",
+      "expectedFailedChecks": []
+    },
+    {
+      "fileName": "30-dfc-704.pdf",
+      "vendorName": "Deccan Facility Care",
+      "invoiceNumber": "DFC-704",
+      "poNumber": "PO-1004",
+      "expectedDecision": "APPROVE",
+      "expectedFailedChecks": []
+    },
+    {
+      "fileName": "31-dfc-705.pdf",
+      "vendorName": "Deccan Facility Care",
+      "invoiceNumber": "DFC-705",
+      "poNumber": "PO-1004",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "OVER_PO_LIMIT"
+      ]
+    },
+    {
+      "fileName": "32-dfc-706.pdf",
+      "vendorName": "Deccan Facility Care",
+      "invoiceNumber": "DFC-706",
+      "poNumber": "PO-1004",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "BANK_MISMATCH",
+        "OVER_PO_LIMIT"
+      ]
+    },
+    {
+      "fileName": "33-dfc-707.pdf",
+      "vendorName": "Deccan Facility Care",
+      "invoiceNumber": "DFC-707",
+      "poNumber": "PO-1004",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "ITEM_MISMATCH",
+        "OVER_PO_LIMIT"
+      ]
+    },
+    {
+      "fileName": "34-dfc-708.pdf",
+      "vendorName": "Deccan Facility Care",
+      "invoiceNumber": "DFC-708",
+      "poNumber": "PO-1004",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "ITEM_MISMATCH",
+        "OVER_PO_LIMIT"
+      ]
+    },
+    {
+      "fileName": "35-dfc-701.pdf",
+      "vendorName": "Deccan Facility Care",
+      "invoiceNumber": "DFC-701",
+      "poNumber": "PO-1004",
+      "expectedDecision": "REJECT",
+      "expectedFailedChecks": [
+        "DUPLICATE",
+        "OVER_PO_LIMIT"
+      ]
+    },
+    {
+      "fileName": "36-dfc-711.pdf",
+      "vendorName": "Deccan Facility Care",
+      "invoiceNumber": "DFC-711",
+      "poNumber": "PO-1004",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "POSSIBLE_DUPLICATE",
+        "OVER_PO_LIMIT"
+      ]
+    },
+    {
+      "fileName": "37-dfc-713.pdf",
+      "vendorName": "Deccan Facility Care",
+      "invoiceNumber": "DFC-713",
+      "poNumber": "PO-1001",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "PO_INVALID"
+      ]
+    },
+    {
+      "fileName": "38-sit-801.pdf",
+      "vendorName": "Sahyadri Industrial Tools",
+      "invoiceNumber": "SIT-801",
+      "poNumber": "PO-1005",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "BANK_MISMATCH"
+      ]
+    },
+    {
+      "fileName": "39-sit-802.pdf",
+      "vendorName": "Sahyadri Industrial Tools",
+      "invoiceNumber": "SIT-802",
+      "poNumber": "PO-1005",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "ITEM_MISMATCH"
+      ]
+    },
+    {
+      "fileName": "40-sit-803.pdf",
+      "vendorName": "Sahyadri Industrial Tools",
+      "invoiceNumber": "SIT-803",
+      "poNumber": "PO-1005",
+      "expectedDecision": "APPROVE",
+      "expectedFailedChecks": []
+    },
+    {
+      "fileName": "41-sit-804.pdf",
+      "vendorName": "Sahyadri Industrial Tools",
+      "invoiceNumber": "SIT-804",
+      "poNumber": "PO-1005",
+      "expectedDecision": "APPROVE",
+      "expectedFailedChecks": []
+    },
+    {
+      "fileName": "42-sit-805.pdf",
+      "vendorName": "Sahyadri Industrial Tools",
+      "invoiceNumber": "SIT-805",
+      "poNumber": "PO-1005",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "OVER_PO_LIMIT"
+      ]
+    },
+    {
+      "fileName": "43-sit-806.pdf",
+      "vendorName": "Sahyadri Industrial Tools",
+      "invoiceNumber": "SIT-806",
+      "poNumber": "PO-1005",
+      "expectedDecision": "REJECT",
+      "expectedFailedChecks": [
+        "DOC_RECEIPT",
+        "OVER_PO_LIMIT"
+      ]
+    },
+    {
+      "fileName": "44-sit-807.pdf",
+      "vendorName": "Sahyadri Industrial Tools",
+      "invoiceNumber": "SIT-807",
+      "poNumber": "PO-1005",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "CHARGE_NOT_ALLOWED",
+        "OVER_PO_LIMIT"
+      ]
+    },
+    {
+      "fileName": "45-sit-808.pdf",
+      "vendorName": "Sahyadri Industrial Tools",
+      "invoiceNumber": "SIT-808",
+      "poNumber": "PO-1001",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "PO_INVALID"
+      ]
+    },
+    {
+      "fileName": "46-sit-811.pdf",
+      "vendorName": "Sahyadri Industrial Tools",
+      "invoiceNumber": "SIT-811",
+      "poNumber": "PO-1005",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "DOC_NOT_INVOICE",
+        "OVER_PO_LIMIT"
+      ]
+    },
+    {
+      "fileName": "47-sit-812.pdf",
+      "vendorName": "Sahyadri Industrial Tools",
+      "invoiceNumber": "SIT-812",
+      "poNumber": "PO-7777",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "PO_INVALID"
+      ]
+    },
+    {
+      "fileName": "48-sit-803.pdf",
+      "vendorName": "Sahyadri Industrial Tools",
+      "invoiceNumber": "SIT-803",
+      "poNumber": "PO-1005",
+      "expectedDecision": "REJECT",
+      "expectedFailedChecks": [
+        "DUPLICATE",
+        "OVER_PO_LIMIT"
+      ]
+    },
+    {
+      "fileName": "49-sit-814.pdf",
+      "vendorName": "Sahyadri Industrial Tools",
+      "invoiceNumber": "SIT-814",
+      "poNumber": "PO-1005",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "BANK_MISMATCH",
+        "OVER_PO_LIMIT"
+      ]
+    },
+    {
+      "fileName": "50-unk-900.pdf",
+      "vendorName": "Zenith Stationery",
+      "invoiceNumber": "UNK-900",
+      "poNumber": "PO-1001",
+      "expectedDecision": "HOLD",
+      "expectedFailedChecks": [
+        "UNKNOWN_VENDOR",
+        "PO_INVALID"
+      ]
+    }
+  ]
+}

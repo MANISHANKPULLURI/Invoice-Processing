@@ -1,0 +1,46 @@
+{
+  "fileName": "06-extra-kaveri-grid.pdf",
+  "sha256": "380e01b5f4ab663071ff41e74d9a82a3c4d16f756ee7ebdd00e5f235c6605fd1",
+  "hasTextLayer": true,
+  "fields": {
+    "documentType": "TAX_INVOICE",
+    "vendorName": "Kaveri Packaging",
+    "gstin": "36AABCK2345G1Z6",
+    "invoiceNumber": "KAV-210",
+    "invoiceDate": "2026-12-14",
+    "poNumber": "PO-1002",
+    "lineItems": [
+      {
+        "description": "Corrugated box",
+        "quantity": 400,
+        "unitRate": 5000,
+        "amount": 2000000
+      }
+    ],
+    "subtotal": 2000000,
+    "delivery": null,
+    "packing": null,
+    "otherCharges": null,
+    "discount": null,
+    "tax": 360000,
+    "total": 2360000,
+    "currency": "INR",
+    "bankAccount": "100000000002",
+    "ifsc": "TEST0000002"
+  },
+  "evidence": {
+    "documentType": "TAX INVOICE",
+    "currency": "INR",
+    "vendorName": "Kaveri Packaging",
+    "gstin": "36AABCK2345G1Z6",
+    "invoiceNumber": "KAV-210",
+    "invoiceDate": "14/12/2026",
+    "poNumber": "PO-1002",
+    "lineItems": "Corrugated box 400 50.00 20,000.00",
+    "subtotal": "20,000.00",
+    "tax": "3,600.00",
+    "total": "23,600.00",
+    "bankAccount": "100000000002",
+    "ifsc": "TEST0000002"
+  }
+}
