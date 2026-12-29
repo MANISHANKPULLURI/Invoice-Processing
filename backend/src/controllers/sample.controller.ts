@@ -1,6 +1,7 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Request, Response } from 'express';
+import { z } from 'zod';
 import type { AppContext } from '../interfaces/app-context';
 import { runSamplesSchema } from '../schemas/request.schema';
 import { createUploadedBatch, type UploadedFile } from '../services/batch.service';
@@ -8,6 +9,28 @@ import { HttpError } from '../utils/http-error';
 import { parseInput, routeParam } from '../utils/validate';
 
 const SAMPLE_NAME = /^\d{2}-[a-z0-9-]+\.pdf$/;
+
+const bulkSetsSchema = z.object({
+  sets: z.record(z.string(), z.object({ files: z.array(z.object({ fileName: z.string() })) })),
+});
+
+/**
+ * Picks the file names for a bulk run: the curated mix of that size, or the first files as a fallback.
+ */
+async function pickBulkNames(directory: string, count: number): Promise<string[]> {
+  try {
+    const raw = await readFile(join(directory, 'bulk-sets.json'), 'utf8');
+    const set = bulkSetsSchema.parse(JSON.parse(raw) as unknown).sets[String(count)];
+    if (set) {
+      return set.files.map((file) => file.fileName);
+    }
+  } catch (error) {
+    if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) {
+      throw error;
+    }
+  }
+  return (await listSampleNames(directory)).slice(0, count);
+}
 
 /**
  * Lists the bundled sample PDF file names.
@@ -53,7 +76,7 @@ export async function downloadSampleController(
 }
 
 /**
- * Starts a run from the first 10 or 20 invoices of the sample batch, read on the server.
+ * Starts a run from a curated mix of 10 or 20 sample invoices, read on the server.
  */
 export async function runSamplesController(
   context: AppContext,
@@ -62,7 +85,7 @@ export async function runSamplesController(
   res: Response,
 ): Promise<void> {
   const request = parseInput(runSamplesSchema, req.body as unknown);
-  const names = (await listSampleNames(batchDirectory)).slice(0, request.count);
+  const names = await pickBulkNames(batchDirectory, request.count);
   const files: UploadedFile[] = await Promise.all(
     names.map(async (fileName) => {
       const buffer = await readFile(join(batchDirectory, fileName));

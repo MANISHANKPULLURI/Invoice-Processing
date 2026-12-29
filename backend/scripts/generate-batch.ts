@@ -74,7 +74,7 @@ interface CustomDraft extends PricingInput {
   note?: string;
 }
 
-interface ExpectedEntry {
+export interface ExpectedEntry {
   fileName: string;
   vendorName: string;
   invoiceNumber: string | null;
@@ -162,7 +162,7 @@ function addCustomSpec(draft: CustomDraft): void {
   });
 }
 
-const specs: SampleInvoiceSpec[] = [];
+export const specs: SampleInvoiceSpec[] = [];
 
 addSpec({
   vendorId: 'nimbus',
@@ -663,26 +663,19 @@ function buildHistoryInvoice(entry: HistoryEntry, index: number): Invoice {
 }
 
 /**
- * Generates the 50 invoice PDFs and their expected decisions in processing order.
+ * Runs invoices through the real rules engine in order, starting from the seeded history.
  */
-async function main(): Promise<void> {
-  if (specs.length !== 50) {
-    throw new Error(`Expected 50 batch specs, found ${specs.length}`);
-  }
-  await rm(batchDir, { recursive: true, force: true });
-  await mkdir(batchDir, { recursive: true });
-
+export async function simulateSpecs(
+  subset: SampleInvoiceSpec[],
+  onPdf?: (spec: SampleInvoiceSpec, pdf: Buffer) => Promise<void>,
+): Promise<ExpectedEntry[]> {
   const priorInvoices = historyEntries.map(buildHistoryInvoice);
   const entries: ExpectedEntry[] = [];
-  const summary: Record<'APPROVE' | 'HOLD' | 'REJECT', number> = {
-    APPROVE: 0,
-    HOLD: 0,
-    REJECT: 0,
-  };
-
-  for (const [index, spec] of specs.entries()) {
+  for (const [index, spec] of subset.entries()) {
     const pdf = Buffer.from(await buildInvoicePdf(spec));
-    await writeFile(join(batchDir, spec.fileName), pdf);
+    if (onPdf) {
+      await onPdf(spec, pdf);
+    }
     const reading = await readPdf(pdf);
     const fields = buildInvoiceFields(spec);
     const result = runDecision({
@@ -698,7 +691,6 @@ async function main(): Promise<void> {
     const failedChecks = result.checks
       .filter((check) => check.status === 'FAIL')
       .map((check) => check.code);
-    summary[result.decision] += 1;
     entries.push({
       fileName: spec.fileName,
       vendorName: spec.vendorName,
@@ -708,7 +700,29 @@ async function main(): Promise<void> {
       expectedFailedChecks: failedChecks,
     });
     priorInvoices.push(buildProcessedInvoice(spec, fields, result, index));
-    console.log(`${spec.fileName} ${result.decision} ${failedChecks.join(',')}`);
+  }
+  return entries;
+}
+
+/**
+ * Generates the 50 invoice PDFs and their expected decisions in processing order.
+ */
+async function main(): Promise<void> {
+  if (specs.length !== 50) {
+    throw new Error(`Expected 50 batch specs, found ${specs.length}`);
+  }
+  await rm(batchDir, { recursive: true, force: true });
+  await mkdir(batchDir, { recursive: true });
+
+  const entries = await simulateSpecs(specs, (spec, pdf) =>
+    writeFile(join(batchDir, spec.fileName), pdf),
+  );
+  const summary: Record<'APPROVE' | 'HOLD' | 'REJECT', number> = { APPROVE: 0, HOLD: 0, REJECT: 0 };
+  for (const entry of entries) {
+    summary[entry.expectedDecision] += 1;
+    console.log(
+      `${entry.fileName} ${entry.expectedDecision} ${entry.expectedFailedChecks.join(',')}`,
+    );
   }
 
   const expected = { count: entries.length, summary, invoices: entries };
@@ -716,4 +730,6 @@ async function main(): Promise<void> {
   console.log(`Summary: ${JSON.stringify(summary)}`);
 }
 
-await main();
+if (import.meta.main) {
+  await main();
+}

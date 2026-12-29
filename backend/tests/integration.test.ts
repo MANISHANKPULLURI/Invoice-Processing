@@ -359,6 +359,19 @@ function errorMessage(response: { body: unknown }): string {
   return z.object({ error: z.string() }).parse(response.body).error;
 }
 
+const quickMix = [
+  '01-nos-401.pdf',
+  '02-scan.pdf',
+  '09-nos-401.pdf',
+  '10-kav-501.pdf',
+  '15-kav-506.pdf',
+  '19-kav-511.pdf',
+  '25-inv-0045.pdf',
+  '38-sit-801.pdf',
+  '43-sit-806.pdf',
+  '50-unk-900.pdf',
+];
+
 let harness: TestHarness;
 
 beforeAll(async () => {
@@ -1198,7 +1211,10 @@ describe('API', () => {
 
     const batch = await waitForBatch(harness.app, batchId, 10);
     expect(batch.invoices).toHaveLength(10);
-    expect(batch.invoices[0]?.fileName).toBe('01-nos-401.pdf');
+    expect(batch.invoices.map((invoice) => invoice.fileName)).toEqual(quickMix);
+    expect(
+      new Set(batch.invoices.map((invoice) => invoice.fileName.split('-')[1])).size,
+    ).toBeGreaterThan(5);
     expect(batch.invoices.every((invoice) => invoice.status === 'DECIDED')).toBe(true);
   });
 
