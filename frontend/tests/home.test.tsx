@@ -1,29 +1,19 @@
 import { afterEach, describe, expect, mock, test } from 'bun:test';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 
-const batchNames = ['01-nos-401.pdf', '02-scan.pdf', '03-nos-402.pdf'];
-
-globalThis.fetch = mock((input: string | URL | Request) => {
-  const url = String(input);
-  if (url.endsWith('/api/samples/batch-50')) {
-    return Promise.resolve(
-      new Response(
-        JSON.stringify({ items: batchNames.map((fileName) => ({ fileName, sizeBytes: 1 })) }),
-      ),
-    );
-  }
-  if (url.endsWith('/api/samples')) {
-    return Promise.resolve(
-      new Response(JSON.stringify({ items: [{ fileName: '01-clean.pdf', sizeBytes: 1 }] })),
-    );
-  }
-  return Promise.resolve(new Response(new Blob(['%PDF-1.4'], { type: 'application/pdf' })));
-}) as unknown as typeof fetch;
-
-mock.module('next/navigation', () => ({ useRouter: () => ({ push: () => undefined }) }));
 mock.module('next/link', () => ({
-  default: ({ href, children }: { href: string; children: unknown }) => (
-    <a href={href}>{children as string}</a>
+  default: ({
+    href,
+    children,
+    className,
+  }: {
+    href: string;
+    children: unknown;
+    className?: string;
+  }) => (
+    <a href={href} className={className}>
+      {children as string}
+    </a>
   ),
 }));
 
@@ -34,27 +24,38 @@ describe('HomePage', () => {
     cleanup();
   });
 
-  test('shows the heading, drop zone and submitter fields', () => {
+  test('shows the brand at the top left linking home', () => {
     render(<HomePage />);
 
-    expect(screen.getByRole('heading', { name: 'From PDF to decision' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Choose files' })).toBeTruthy();
-    expect(screen.getByLabelText('Your name')).toBeTruthy();
-    expect(screen.getByLabelText('Your email')).toBeTruthy();
-    const run = screen.getByRole('button', { name: 'Run' }) as HTMLButtonElement;
-    expect(run.disabled).toBe(true);
+    const brand = screen.getByRole('link', { name: 'Invoice Processing' });
+    expect(brand.getAttribute('href')).toBe('/');
   });
 
-  test('loads the whole sample batch into the selection', async () => {
+  test('explains the whole life of an invoice in order', () => {
     render(<HomePage />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Load all 50 samples' }));
+    const steps = ['Upload', 'Read', 'Extract', 'Validate', 'Match', 'Decide', 'Review'];
+    for (const step of steps) {
+      expect(screen.getByRole('heading', { level: 3, name: step })).toBeTruthy();
+    }
+    expect(screen.getByRole('heading', { name: 'The life of an invoice' })).toBeTruthy();
+  });
 
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Run 3 invoices' })).toBeTruthy(),
-    );
-    for (const name of batchNames) {
-      expect(screen.getByText(name, { exact: false })).toBeTruthy();
+  test('explains the three outcomes', () => {
+    render(<HomePage />);
+
+    expect(screen.getByRole('heading', { level: 3, name: 'Approve' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 3, name: 'Hold' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 3, name: 'Reject' })).toBeTruthy();
+  });
+
+  test('every start button goes to the upload page', () => {
+    render(<HomePage />);
+
+    const buttons = screen.getAllByRole('link', { name: 'Start processing invoices' });
+    expect(buttons.length).toBe(2);
+    for (const button of buttons) {
+      expect(button.getAttribute('href')).toBe('/upload');
     }
   });
 });

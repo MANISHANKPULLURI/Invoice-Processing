@@ -13,7 +13,7 @@ export function AppNav() {
         <Link href="/" className="text-base font-semibold tracking-tight text-teal-800">
           Invoice Processing
         </Link>
-        <Link href="/" className="text-sm font-medium text-slate-600 hover:text-teal-800">
+        <Link href="/upload" className="text-sm font-medium text-slate-600 hover:text-teal-800">
           New run
         </Link>
       </nav>

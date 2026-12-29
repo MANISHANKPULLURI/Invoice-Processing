@@ -115,7 +115,7 @@ export function RunView({ batchId }: { batchId: string }) {
 
       {finished ? (
         <Link
-          href="/"
+          href="/upload"
           className="inline-block rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800"
         >
           Start another run
