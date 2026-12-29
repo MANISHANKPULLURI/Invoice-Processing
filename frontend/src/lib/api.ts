@@ -78,18 +78,23 @@ export function getInvoice(invoiceId: string): Promise<Invoice> {
 /**
  * Lists the bundled sample PDFs.
  */
-export async function listSamples(): Promise<SampleFile[]> {
-  const result = await request<{ items: SampleFile[] }>('/api/samples');
+export async function listSamples(set: 'basic' | 'batch-50' = 'basic'): Promise<SampleFile[]> {
+  const path = set === 'batch-50' ? '/api/samples/batch-50' : '/api/samples';
+  const result = await request<{ items: SampleFile[] }>(path);
   return result.items;
 }
 
 /**
  * Downloads a bundled sample PDF as a File ready to upload.
  */
-export async function fetchSampleFile(fileName: string): Promise<File> {
+export async function fetchSampleFile(
+  fileName: string,
+  set: 'basic' | 'batch-50' = 'basic',
+): Promise<File> {
+  const base = set === 'batch-50' ? '/api/samples/batch-50' : '/api/samples';
   let response: Response;
   try {
-    response = await fetch(`${API_URL}/api/samples/${fileName}`);
+    response = await fetch(`${API_URL}${base}/${fileName}`);
   } catch {
     throw new Error('Could not reach the server. Check that the backend is running.');
   }

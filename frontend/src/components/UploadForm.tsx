@@ -38,6 +38,7 @@ export function UploadForm() {
   const [email, setEmail] = useState('');
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [loadingAll, setLoadingAll] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -84,6 +85,25 @@ export function UploadForm() {
       addFiles([await fetchSampleFile(fileName)]);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not load the sample.');
+    }
+  }
+
+  /**
+   * Downloads the whole 50 invoice sample batch and replaces the selection with it.
+   */
+  async function loadAllSamples(): Promise<void> {
+    setError(null);
+    setLoadingAll(true);
+    try {
+      const list = await listSamples('batch-50');
+      const loaded = await Promise.all(
+        list.map((sample) => fetchSampleFile(sample.fileName, 'batch-50')),
+      );
+      setFiles(loaded.slice(0, MAX_FILES));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not load the sample batch.');
+    } finally {
+      setLoadingAll(false);
     }
   }
 
@@ -179,6 +199,14 @@ export function UploadForm() {
                 {sample.fileName}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => void loadAllSamples()}
+              disabled={loadingAll}
+              className="rounded-md border border-teal-700 bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-100 disabled:opacity-60"
+            >
+              {loadingAll ? 'Loading 50 samples...' : 'Load all 50 samples'}
+            </button>
           </div>
         </section>
       ) : null}

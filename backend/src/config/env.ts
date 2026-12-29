@@ -9,7 +9,7 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((value) => value === 'true'),
-  EXTRACT_RATE_MAX: z.coerce.number().int().min(1).default(30),
+  EXTRACT_RATE_MAX: z.coerce.number().int().min(1).default(12),
   EXTRACT_RATE_DURATION_MS: z.coerce.number().int().min(100).default(60000),
   GROQ_API_KEY: z.string().default(''),
   GROQ_MODEL: z.string().min(1).default('openai/gpt-oss-120b'),

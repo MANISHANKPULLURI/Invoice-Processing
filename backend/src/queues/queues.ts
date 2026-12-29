@@ -4,7 +4,6 @@ import {
   DECIDE_BATCH_ATTEMPTS,
   DECIDE_QUEUE_NAME,
   EXTRACT_ATTEMPTS,
-  EXTRACT_BACKOFF_MS,
   EXTRACT_QUEUE_NAME,
   bullPrefix,
 } from '../config/queue';
@@ -15,7 +14,6 @@ export interface RedisJobQueuesOptions {
   url: string;
   prefix: string;
   extractAttempts?: number;
-  extractBackoffMs?: number;
 }
 
 export class RedisJobQueues implements JobQueues {
@@ -29,7 +27,7 @@ export class RedisJobQueues implements JobQueues {
       prefix,
       defaultJobOptions: {
         attempts: options.extractAttempts ?? EXTRACT_ATTEMPTS,
-        backoff: { type: 'exponential', delay: options.extractBackoffMs ?? EXTRACT_BACKOFF_MS },
+        backoff: { type: 'custom' },
         removeOnComplete: { count: 500 },
         removeOnFail: { count: 500 },
       },

@@ -11,6 +11,8 @@ export interface StartWorkersOptions {
   rateMax: number;
   rateDurationMs: number;
   extractConcurrency?: number;
+  backoffBaseMs?: number;
+  rateLimitBackoffMs?: number;
   decideConcurrency?: number;
 }
 
@@ -30,6 +32,8 @@ export function startWorkers(options: StartWorkersOptions): RunningWorkers {
     rateMax: options.rateMax,
     rateDurationMs: options.rateDurationMs,
     concurrency: options.extractConcurrency,
+    backoffBaseMs: options.backoffBaseMs,
+    rateLimitBackoffMs: options.rateLimitBackoffMs,
   });
   const decideWorker = createDecideWorker({
     context: options.context,

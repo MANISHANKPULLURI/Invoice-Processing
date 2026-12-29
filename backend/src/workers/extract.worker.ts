@@ -1,8 +1,15 @@
 import { UnrecoverableError, Worker, type Job } from 'bullmq';
-import { EXTRACT_CONCURRENCY, EXTRACT_QUEUE_NAME, bullPrefix } from '../config/queue';
+import {
+  EXTRACT_BACKOFF_MS,
+  EXTRACT_CONCURRENCY,
+  EXTRACT_QUEUE_NAME,
+  EXTRACT_RATE_LIMIT_BACKOFF_MS,
+  bullPrefix,
+} from '../config/queue';
 import { createRedisConnection } from '../config/redis';
 import type { AppContext } from '../interfaces/app-context';
 import type { InvoiceExtractor } from '../interfaces/invoice-extractor';
+import { createExtractBackoff } from '../queues/backoff';
 import { extractJobDataSchema, type ExtractJobData } from '../schemas/job.schema';
 import type { Invoice } from '../schemas/workflow.schema';
 import { appendAudit, appendStage, shortError } from '../services/invoice-log';
@@ -15,6 +22,8 @@ export interface ExtractWorkerOptions {
   rateMax: number;
   rateDurationMs: number;
   concurrency?: number;
+  backoffBaseMs?: number;
+  rateLimitBackoffMs?: number;
 }
 
 /**
@@ -152,6 +161,12 @@ export function createExtractWorker(options: ExtractWorkerOptions): Worker<Extra
       prefix: bullPrefix(options.prefix),
       concurrency: options.concurrency ?? EXTRACT_CONCURRENCY,
       limiter: { max: options.rateMax, duration: options.rateDurationMs },
+      settings: {
+        backoffStrategy: createExtractBackoff(
+          options.backoffBaseMs ?? EXTRACT_BACKOFF_MS,
+          options.rateLimitBackoffMs ?? EXTRACT_RATE_LIMIT_BACKOFF_MS,
+        ),
+      },
     },
   );
   worker.on('failed', (job, error) => {

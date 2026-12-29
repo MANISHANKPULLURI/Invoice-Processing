@@ -216,8 +216,6 @@ async function createHarness(): Promise<TestHarness> {
   const queues = new RedisJobQueues({
     url: redisUrl,
     prefix: context.prefix,
-    extractAttempts: 3,
-    extractBackoffMs: 15,
   });
   const appContext: AppContext = { repos: context.repos, queues };
   const workers = startWorkers({
@@ -228,6 +226,8 @@ async function createHarness(): Promise<TestHarness> {
     rateMax: 1000,
     rateDurationMs: 50,
     extractConcurrency: 2,
+    backoffBaseMs: 15,
+    rateLimitBackoffMs: 30,
     decideConcurrency: 1,
   });
   const app = createApp(appContext);
@@ -409,7 +409,7 @@ describe('batch pipeline', () => {
     const brokenInvoice = invoiceByFile(detail, '00-broken.pdf');
     expect(brokenInvoice.status).toBe('DECIDED');
     expect(brokenInvoice.decision).toBe('HOLD');
-    expect(brokenInvoice.reason).toContain('extraction failed after 3 attempts');
+    expect(brokenInvoice.reason).toContain('extraction failed after 4 attempts');
     expect(brokenInvoice.stages.find((event) => event.stage === 'EXTRACT')?.status).toBe('FAILED');
     expect(brokenInvoice.checks).toEqual([]);
 
@@ -828,6 +828,16 @@ describe('API', () => {
       .parse(list.body);
     expect(body.items).toHaveLength(9);
     expect(body.items[0]?.fileName).toBe('01-clean.pdf');
+
+    const batchList = await request(harness.app).get('/api/samples/batch-50');
+    const batchBody = z
+      .object({ items: z.array(z.object({ fileName: z.string() })) })
+      .parse(batchList.body);
+    expect(batchBody.items).toHaveLength(50);
+    const firstBatchFile = batchBody.items[0]?.fileName ?? '';
+    const batchFile = await request(harness.app).get(`/api/samples/batch-50/${firstBatchFile}`);
+    expect(batchFile.status).toBe(200);
+    expect(batchFile.headers['content-type']).toContain('application/pdf');
 
     const missing = await request(harness.app).get('/api/samples/..%2Fpackage.json');
     expect(missing.status).toBe(404);
