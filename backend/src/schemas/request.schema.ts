@@ -7,6 +7,13 @@ export const uploadFieldsSchema = z.object({
 });
 export type UploadFields = z.infer<typeof uploadFieldsSchema>;
 
+export const SAMPLE_RUN_SIZES = [10, 20] as const;
+
+export const runSamplesSchema = uploadFieldsSchema.extend({
+  count: z.union([z.literal(10), z.literal(20)]),
+});
+export type RunSamplesRequest = z.infer<typeof runSamplesSchema>;
+
 export const reviewRequestSchema = z.object({
   action: reviewActionSchema,
   reviewerName: z.string().trim().min(1, 'Reviewer name is required.').max(120),

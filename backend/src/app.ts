@@ -24,7 +24,7 @@ export function createApp(context: AppContext): Express {
   app.use('/api/invoices', createInvoiceRouter(context));
   app.use('/api/settings', createSettingsRouter(context));
   app.use('/api/dashboard', createDashboardRouter(context));
-  app.use('/api/samples', createSampleRouter());
+  app.use('/api/samples', createSampleRouter(context));
   app.use('/api/demo', createDemoRouter(context));
   app.use((_req, res) => {
     res.status(404).json({ error: 'Not found' });

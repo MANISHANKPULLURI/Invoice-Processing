@@ -1,8 +1,11 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Request, Response } from 'express';
+import type { AppContext } from '../interfaces/app-context';
+import { runSamplesSchema } from '../schemas/request.schema';
+import { createUploadedBatch, type UploadedFile } from '../services/batch.service';
 import { HttpError } from '../utils/http-error';
-import { routeParam } from '../utils/validate';
+import { parseInput, routeParam } from '../utils/validate';
 
 const SAMPLE_NAME = /^\d{2}-[a-z0-9-]+\.pdf$/;
 
@@ -47,4 +50,29 @@ export async function downloadSampleController(
   }
   res.setHeader('Content-Type', 'application/pdf');
   res.send(await readFile(join(directory, fileName)));
+}
+
+/**
+ * Starts a run from the first 10 or 20 invoices of the sample batch, read on the server.
+ */
+export async function runSamplesController(
+  context: AppContext,
+  batchDirectory: string,
+  req: Request,
+  res: Response,
+): Promise<void> {
+  const request = parseInput(runSamplesSchema, req.body as unknown);
+  const names = (await listSampleNames(batchDirectory)).slice(0, request.count);
+  const files: UploadedFile[] = await Promise.all(
+    names.map(async (fileName) => {
+      const buffer = await readFile(join(batchDirectory, fileName));
+      return { originalname: fileName, mimetype: 'application/pdf', buffer, size: buffer.length };
+    }),
+  );
+  const detail = await createUploadedBatch(
+    context,
+    { submitterName: request.submitterName, submitterEmail: request.submitterEmail },
+    files,
+  );
+  res.status(201).json({ batchId: detail.id, invoiceIds: detail.invoiceIds });
 }

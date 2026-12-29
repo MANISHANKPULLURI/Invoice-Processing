@@ -56,6 +56,8 @@ interface TestHarness {
 class MarkerExtractor implements InvoiceExtractor {
   private readonly saved: SavedExtractionFallbackExtractor;
   private readonly fieldsByMarker = new Map<string, InvoiceFields>();
+  private readonly errorsByMarker = new Map<string, Error>();
+  readonly groupSizes: number[] = [];
 
   constructor(saved: SavedExtractionFallbackExtractor) {
     this.saved = saved;
@@ -73,6 +75,28 @@ class MarkerExtractor implements InvoiceExtractor {
   }
 
   /**
+   * Registers an error thrown for any PDF carrying the marker and returns the PDF buffer.
+   */
+  registerFailure(marker: string, error: Error): Buffer {
+    this.errorsByMarker.set(marker, error);
+    return Buffer.from(`%PDF-1.4\n% ${marker}\n%%EOF\n`, 'latin1');
+  }
+
+  /**
+   * Reads a group of PDFs together and records the group size.
+   */
+  extractMany(pdfs: Buffer[]): Promise<Array<ExtractionResult | Error>> {
+    this.groupSizes.push(pdfs.length);
+    return Promise.all(
+      pdfs.map((pdf) =>
+        this.extract(pdf).catch((error: unknown) =>
+          error instanceof Error ? error : new Error('Unknown error'),
+        ),
+      ),
+    );
+  }
+
+  /**
    * Uses bundled saved extractions first, then registered marker fields, and fails otherwise.
    */
   async extract(pdf: Buffer): Promise<ExtractionResult> {
@@ -80,6 +104,11 @@ class MarkerExtractor implements InvoiceExtractor {
       return await this.saved.extract(pdf);
     } catch (error) {
       const text = pdf.toString('latin1');
+      for (const [marker, failure] of this.errorsByMarker) {
+        if (text.includes(marker)) {
+          throw failure;
+        }
+      }
       for (const [marker, fields] of this.fieldsByMarker) {
         if (text.includes(marker)) {
           return extractionResultSchema.parse({
@@ -504,6 +533,42 @@ describe('batch pipeline', () => {
     expect(after).toEqual(before);
   });
 
+  test('reads invoices in groups so one model request covers several files', async () => {
+    harness.extractor.groupSizes.length = 0;
+    const files: FileUpload[] = [];
+    for (let index = 0; index < 5; index += 1) {
+      files.push({
+        fileName: `group-${index}.pdf`,
+        buffer: harness.extractor.register(
+          `GROUP-${index}`,
+          nimbusFields({ invoiceNumber: `NOS-GROUP-${index}`, poNumber: null }),
+        ),
+      });
+    }
+    const batchId = await uploadBatch(harness.app, files);
+    const detail = await waitForBatch(harness.app, batchId, 5);
+
+    expect([...harness.extractor.groupSizes].sort()).toEqual([1, 4]);
+    expect(detail.invoices.map((invoice) => invoice.fileName)).toEqual(
+      files.map((file) => file.fileName),
+    );
+    expect(detail.invoices.every((invoice) => invoice.extractionSource === 'AI')).toBe(true);
+  });
+
+  test('stops retrying at once when the daily model limit is reached', async () => {
+    const pdf = harness.extractor.registerFailure(
+      'DAILY-LIMIT',
+      new AiRequestError('Rate limit reached on requests per day (RPD)', 429),
+    );
+    const batchId = await uploadBatch(harness.app, [{ fileName: 'limit.pdf', buffer: pdf }]);
+    const detail = await waitForBatch(harness.app, batchId, 1);
+
+    const invoice = invoiceByFile(detail, 'limit.pdf');
+    expect(invoice.decision).toBe('HOLD');
+    expect(invoice.reason).toContain('after 1 attempt,');
+    expect(invoice.reason).toContain('per day');
+  });
+
   test('requeue on startup resumes an invoice left mid extraction', async () => {
     const pdf = harness.extractor.register(
       'REQUEUE-01',
@@ -880,16 +945,6 @@ describe('API', () => {
     expect(body.items).toHaveLength(9);
     expect(body.items[0]?.fileName).toBe('01-clean.pdf');
 
-    const batchList = await request(harness.app).get('/api/samples/batch-50');
-    const batchBody = z
-      .object({ items: z.array(z.object({ fileName: z.string() })) })
-      .parse(batchList.body);
-    expect(batchBody.items).toHaveLength(50);
-    const firstBatchFile = batchBody.items[0]?.fileName ?? '';
-    const batchFile = await request(harness.app).get(`/api/samples/batch-50/${firstBatchFile}`);
-    expect(batchFile.status).toBe(200);
-    expect(batchFile.headers['content-type']).toContain('application/pdf');
-
     const missing = await request(harness.app).get('/api/samples/..%2Fpackage.json');
     expect(missing.status).toBe(404);
 
@@ -902,6 +957,24 @@ describe('API', () => {
       .get('/api/settings')
       .set('Origin', 'http://evil.example');
     expect(blocked.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
+  test('starts a run from the first 10 or 20 sample invoices on the server', async () => {
+    const bad = await request(harness.app)
+      .post('/api/samples/run')
+      .send({ count: 50, submitterName: 'Asha Rao', submitterEmail: 'asha@company.example' });
+    expect(bad.status).toBe(400);
+
+    const started = await request(harness.app)
+      .post('/api/samples/run')
+      .send({ count: 10, submitterName: 'Asha Rao', submitterEmail: 'asha@company.example' });
+    expect(started.status).toBe(201);
+    const { batchId } = z.object({ batchId: z.string() }).parse(started.body);
+
+    const batch = await waitForBatch(harness.app, batchId, 10);
+    expect(batch.invoices).toHaveLength(10);
+    expect(batch.invoices[0]?.fileName).toBe('01-nos-401.pdf');
+    expect(batch.invoices.every((invoice) => invoice.status === 'DECIDED')).toBe(true);
   });
 
   test('settings can be read and updated and demo reset restores the seed', async () => {
