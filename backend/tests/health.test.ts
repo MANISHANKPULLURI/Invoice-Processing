@@ -1,13 +1,30 @@
-import { afterAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import request from 'supertest';
-import { app } from '../src/app';
+import { createApp } from '../src/app';
 import { redis } from '../src/config/redis';
+import { RedisJobQueues } from '../src/queues/queues';
+import { cleanupTestContext, createTestContext, type TestContext } from './helpers';
+
+let context: TestContext;
+let queues: RedisJobQueues;
+let app: ReturnType<typeof createApp>;
+
+beforeAll(() => {
+  context = createTestContext();
+  queues = new RedisJobQueues({
+    url: process.env.REDIS_URL ?? 'redis://localhost:6379',
+    prefix: context.prefix,
+  });
+  app = createApp({ repos: context.repos, queues });
+});
+
+afterAll(async () => {
+  await queues.close();
+  await cleanupTestContext(context);
+  await redis.quit();
+});
 
 describe('GET /health', () => {
-  afterAll(async () => {
-    await redis.quit();
-  });
-
   test('returns ok when Redis is reachable', async () => {
     const response = await request(app).get('/health');
 

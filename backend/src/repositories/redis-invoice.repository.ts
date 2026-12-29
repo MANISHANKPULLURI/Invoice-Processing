@@ -38,6 +38,13 @@ export class RedisInvoiceRepository implements InvoiceRepository {
   }
 
   /**
+   * Deletes one invoice by its id.
+   */
+  async delete(id: string): Promise<void> {
+    await this.client.hdel(this.key, id);
+  }
+
+  /**
    * Lists all invoices.
    */
   async list(): Promise<Invoice[]> {

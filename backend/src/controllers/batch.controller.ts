@@ -1,0 +1,46 @@
+import type { Request, Response } from 'express';
+import type { AppContext } from '../interfaces/app-context';
+import { uploadFieldsSchema } from '../schemas/request.schema';
+import { createUploadedBatch, getBatchDetail, type UploadedFile } from '../services/batch.service';
+import { parseInput, routeParam } from '../utils/validate';
+
+/**
+ * Uploads a batch of PDFs, stores them and queues extraction jobs.
+ */
+export async function uploadBatchController(
+  context: AppContext,
+  req: Request,
+  res: Response,
+): Promise<void> {
+  const fields = parseInput(uploadFieldsSchema, req.body as unknown);
+  const rawFiles: Express.Multer.File[] = Array.isArray(req.files) ? req.files : [];
+  const files: UploadedFile[] = rawFiles.map((file) => ({
+    originalname: file.originalname,
+    mimetype: file.mimetype,
+    buffer: file.buffer,
+    size: file.size,
+  }));
+  const detail = await createUploadedBatch(context, fields, files);
+  res.status(201).json({
+    batchId: detail.id,
+    invoiceIds: detail.invoiceIds,
+    invoices: detail.invoices.map((invoice) => ({
+      id: invoice.id,
+      fileName: invoice.fileName,
+      status: invoice.status,
+    })),
+  });
+}
+
+/**
+ * Returns a batch with per invoice status, stage events and progress.
+ */
+export async function getBatchController(
+  context: AppContext,
+  req: Request,
+  res: Response,
+): Promise<void> {
+  const batchId = routeParam(req, 'id');
+  const detail = await getBatchDetail(context, batchId);
+  res.json(detail);
+}

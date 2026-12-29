@@ -1,0 +1,100 @@
+import type { BatchDetail, Invoice, SampleFile } from './types';
+
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+
+/**
+ * Reads the error message from a failed API response.
+ */
+async function readError(response: Response): Promise<string> {
+  try {
+    const body = (await response.json()) as { error?: string };
+    if (typeof body.error === 'string') {
+      return body.error;
+    }
+  } catch {
+    return `Request failed with status ${response.status}.`;
+  }
+  return `Request failed with status ${response.status}.`;
+}
+
+/**
+ * Sends a request to the backend and returns the parsed JSON body.
+ */
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, init);
+  } catch {
+    throw new Error('Could not reach the server. Check that the backend is running.');
+  }
+  if (!response.ok) {
+    throw new Error(await readError(response));
+  }
+  return (await response.json()) as T;
+}
+
+/**
+ * Builds the URL of an invoice's original PDF.
+ */
+export function pdfUrl(invoiceId: string): string {
+  return `${API_URL}/api/invoices/${invoiceId}/pdf`;
+}
+
+/**
+ * Uploads PDFs as one batch and returns the new batch id.
+ */
+export async function uploadBatch(
+  files: File[],
+  submitterName: string,
+  submitterEmail: string,
+): Promise<string> {
+  const form = new FormData();
+  form.append('submitterName', submitterName);
+  form.append('submitterEmail', submitterEmail);
+  for (const file of files) {
+    form.append('files', file, file.name);
+  }
+  const result = await request<{ batchId: string }>('/api/batches', {
+    method: 'POST',
+    body: form,
+  });
+  return result.batchId;
+}
+
+/**
+ * Loads a batch with its invoices and progress.
+ */
+export function getBatch(batchId: string): Promise<BatchDetail> {
+  return request<BatchDetail>(`/api/batches/${batchId}`);
+}
+
+/**
+ * Loads one invoice with checks, evidence and audit history.
+ */
+export function getInvoice(invoiceId: string): Promise<Invoice> {
+  return request<Invoice>(`/api/invoices/${invoiceId}`);
+}
+
+/**
+ * Lists the bundled sample PDFs.
+ */
+export async function listSamples(): Promise<SampleFile[]> {
+  const result = await request<{ items: SampleFile[] }>('/api/samples');
+  return result.items;
+}
+
+/**
+ * Downloads a bundled sample PDF as a File ready to upload.
+ */
+export async function fetchSampleFile(fileName: string): Promise<File> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}/api/samples/${fileName}`);
+  } catch {
+    throw new Error('Could not reach the server. Check that the backend is running.');
+  }
+  if (!response.ok) {
+    throw new Error(await readError(response));
+  }
+  return new File([await response.blob()], fileName, { type: 'application/pdf' });
+}

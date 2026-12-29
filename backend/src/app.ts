@@ -1,13 +1,34 @@
-import express from 'express';
+import express, { type Express } from 'express';
+import { env } from './config/env';
+import type { AppContext } from './interfaces/app-context';
+import { createCors } from './middlewares/cors.middleware';
 import { errorHandler } from './middlewares/error.middleware';
+import { createBatchRouter } from './routes/batch.routes';
+import { createDashboardRouter } from './routes/dashboard.routes';
+import { createDemoRouter } from './routes/demo.routes';
 import { healthRouter } from './routes/health.routes';
+import { createInvoiceRouter } from './routes/invoice.routes';
+import { createSampleRouter } from './routes/sample.routes';
+import { createSettingsRouter } from './routes/settings.routes';
 
-export const app = express();
-
-app.disable('x-powered-by');
-app.use(express.json());
-app.use('/health', healthRouter);
-app.use((_req, res) => {
-  res.status(404).json({ error: 'Not found' });
-});
-app.use(errorHandler);
+/**
+ * Builds the Express app with all API routes wired to the given context.
+ */
+export function createApp(context: AppContext): Express {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(createCors(env.FRONTEND_URL));
+  app.use(express.json());
+  app.use('/health', healthRouter);
+  app.use('/api/batches', createBatchRouter(context));
+  app.use('/api/invoices', createInvoiceRouter(context));
+  app.use('/api/settings', createSettingsRouter(context));
+  app.use('/api/dashboard', createDashboardRouter(context));
+  app.use('/api/samples', createSampleRouter());
+  app.use('/api/demo', createDemoRouter(context));
+  app.use((_req, res) => {
+    res.status(404).json({ error: 'Not found' });
+  });
+  app.use(errorHandler);
+  return app;
+}

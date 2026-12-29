@@ -30,6 +30,13 @@ export class RedisBatchRepository implements BatchRepository {
   }
 
   /**
+   * Deletes one batch by its id.
+   */
+  async delete(id: string): Promise<void> {
+    await this.client.hdel(this.key, id);
+  }
+
+  /**
    * Lists all batches.
    */
   async list(): Promise<Batch[]> {

@@ -1,0 +1,879 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import type { Express } from 'express';
+import request from 'supertest';
+import { z } from 'zod';
+import { createApp } from '../src/app';
+import type { AppContext } from '../src/interfaces/app-context';
+import type { InvoiceExtractor } from '../src/interfaces/invoice-extractor';
+import { RedisJobQueues } from '../src/queues/queues';
+import { seedDemoData } from '../src/repositories/seed';
+import { DEFAULT_SETTINGS } from '../src/schemas/procurement.schema';
+import {
+  extractionResultSchema,
+  type ExtractionResult,
+  type InvoiceFields,
+} from '../src/schemas/invoice.schema';
+import { batchSchema, invoiceSchema, type Invoice } from '../src/schemas/workflow.schema';
+import { requeueUnfinished } from '../src/services/batch.service';
+import { processDecideBatch } from '../src/services/decision.service';
+import { AiRequestError } from '../src/services/groq-extractor';
+import {
+  SavedExtractionFallbackExtractor,
+  loadSavedExtractions,
+} from '../src/services/saved-extractions';
+import { startWorkers, type RunningWorkers } from '../src/workers/index';
+import { cleanupTestContext, createTestContext, makeInvoice, type TestContext } from './helpers';
+
+const redisUrl = process.env.REDIS_URL ?? 'redis://localhost:6379';
+const samplesDir = join(import.meta.dir, '..', 'samples');
+
+const batchDetailSchema = batchSchema.extend({
+  invoices: z.array(invoiceSchema),
+  progress: z.object({
+    total: z.number().int(),
+    decided: z.number().int(),
+    processing: z.number().int(),
+    queued: z.number().int(),
+    percentComplete: z.number(),
+  }),
+});
+
+interface FileUpload {
+  fileName: string;
+  buffer: Buffer;
+}
+
+interface TestHarness {
+  context: TestContext;
+  app: Express;
+  queues: RedisJobQueues;
+  workers: RunningWorkers;
+  extractor: MarkerExtractor;
+}
+
+class MarkerExtractor implements InvoiceExtractor {
+  private readonly saved: SavedExtractionFallbackExtractor;
+  private readonly fieldsByMarker = new Map<string, InvoiceFields>();
+
+  constructor(saved: SavedExtractionFallbackExtractor) {
+    this.saved = saved;
+  }
+
+  /**
+   * Registers fields for a fake PDF marker and returns the PDF buffer.
+   */
+  register(marker: string, fields: InvoiceFields): Buffer {
+    this.fieldsByMarker.set(marker, fields);
+    return Buffer.from(
+      `%PDF-1.4\n% ${marker}\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n`,
+      'latin1',
+    );
+  }
+
+  /**
+   * Uses bundled saved extractions first, then registered marker fields, and fails otherwise.
+   */
+  async extract(pdf: Buffer): Promise<ExtractionResult> {
+    try {
+      return await this.saved.extract(pdf);
+    } catch (error) {
+      const text = pdf.toString('latin1');
+      for (const [marker, fields] of this.fieldsByMarker) {
+        if (text.includes(marker)) {
+          return extractionResultSchema.parse({
+            fields,
+            evidence: {},
+            source: 'AI',
+            hasTextLayer: false,
+          });
+        }
+      }
+      throw error;
+    }
+  }
+}
+
+/**
+ * Builds valid Nimbus invoice fields for marker tests.
+ */
+function nimbusFields(overrides: Partial<InvoiceFields> = {}): InvoiceFields {
+  return {
+    documentType: 'TAX_INVOICE',
+    vendorName: 'Nimbus Office Supplies',
+    gstin: '36AABCN1234F1Z5',
+    invoiceNumber: 'NOS-7001',
+    invoiceDate: '2026-12-14',
+    poNumber: 'PO-1001',
+    lineItems: [{ description: 'Office chair', quantity: 5, unitRate: 500000, amount: 2500000 }],
+    subtotal: 2500000,
+    delivery: null,
+    packing: null,
+    otherCharges: null,
+    discount: null,
+    tax: 450000,
+    total: 2950000,
+    currency: 'INR',
+    bankAccount: '100000000001',
+    ifsc: 'TEST0000001',
+    ...overrides,
+  };
+}
+
+/**
+ * Builds valid Kaveri invoice fields for marker tests.
+ */
+function kaveriFields(overrides: Partial<InvoiceFields> = {}): InvoiceFields {
+  return {
+    documentType: 'TAX_INVOICE',
+    vendorName: 'Kaveri Packaging',
+    gstin: '36AABCK2345G1Z6',
+    invoiceNumber: 'KAV-7001',
+    invoiceDate: '2026-12-14',
+    poNumber: 'PO-1002',
+    lineItems: [{ description: 'Corrugated box', quantity: 400, unitRate: 5000, amount: 2000000 }],
+    subtotal: 2000000,
+    delivery: null,
+    packing: null,
+    otherCharges: null,
+    discount: null,
+    tax: 360000,
+    total: 2360000,
+    currency: 'INR',
+    bankAccount: '100000000002',
+    ifsc: 'TEST0000002',
+    ...overrides,
+  };
+}
+
+/**
+ * Builds an Orion invoice that duplicates the seeded approved invoice INV-0045.
+ */
+function duplicateOrionFields(): InvoiceFields {
+  return {
+    documentType: 'TAX_INVOICE',
+    vendorName: 'Orion IT Services',
+    gstin: '29AABCO3456H1Z7',
+    invoiceNumber: 'INV/45',
+    invoiceDate: '2026-12-05',
+    poNumber: 'PO-1003',
+    lineItems: [
+      { description: 'Annual support plan', quantity: 1, unitRate: 3000000, amount: 3000000 },
+    ],
+    subtotal: 3000000,
+    delivery: null,
+    packing: null,
+    otherCharges: null,
+    discount: null,
+    tax: 540000,
+    total: 3540000,
+    currency: 'INR',
+    bankAccount: '100000000003',
+    ifsc: 'TEST0000003',
+  };
+}
+
+/**
+ * Builds a Sahyadri invoice with no invoice number for hold and correction tests.
+ */
+function missingNumberFields(overrides: Partial<InvoiceFields> = {}): InvoiceFields {
+  return {
+    documentType: 'TAX_INVOICE',
+    vendorName: 'Sahyadri Industrial Tools',
+    gstin: '27AABCS5678K1Z9',
+    invoiceNumber: null,
+    invoiceDate: '2026-12-12',
+    poNumber: 'PO-1005',
+    lineItems: [{ description: 'Drill machine', quantity: 1, unitRate: 700000, amount: 700000 }],
+    subtotal: 700000,
+    delivery: null,
+    packing: null,
+    otherCharges: null,
+    discount: null,
+    tax: 126000,
+    total: 826000,
+    currency: 'INR',
+    bankAccount: '100000000005',
+    ifsc: 'TEST0000005',
+    ...overrides,
+  };
+}
+
+/**
+ * Creates the app, queues, workers and test extractor for the suite.
+ */
+async function createHarness(): Promise<TestHarness> {
+  const context = createTestContext();
+  await seedDemoData(context.repos);
+  const saved = await loadSavedExtractions(samplesDir);
+  const failing: InvoiceExtractor = {
+    extract(): Promise<ExtractionResult> {
+      return Promise.reject(new AiRequestError('Test AI failure', null));
+    },
+  };
+  const extractor = new MarkerExtractor(new SavedExtractionFallbackExtractor(failing, saved));
+  const queues = new RedisJobQueues({
+    url: redisUrl,
+    prefix: context.prefix,
+    extractAttempts: 3,
+    extractBackoffMs: 15,
+  });
+  const appContext: AppContext = { repos: context.repos, queues };
+  const workers = startWorkers({
+    context: appContext,
+    extractor,
+    redisUrl,
+    prefix: context.prefix,
+    rateMax: 1000,
+    rateDurationMs: 50,
+    extractConcurrency: 2,
+    decideConcurrency: 1,
+  });
+  const app = createApp(appContext);
+  return { context, app, queues, workers, extractor };
+}
+
+/**
+ * Uploads PDF buffers with valid submitter fields and returns the created batch id.
+ */
+async function uploadBatch(app: Express, files: FileUpload[]): Promise<string> {
+  let pending = request(app)
+    .post('/api/batches')
+    .field('submitterName', 'Asha Rao')
+    .field('submitterEmail', 'asha@company.example');
+  for (const file of files) {
+    pending = pending.attach('files', file.buffer, {
+      filename: file.fileName,
+      contentType: 'application/pdf',
+    });
+  }
+  const response = await pending;
+  expect(response.status).toBe(201);
+  const body = z.object({ batchId: z.string().min(1) }).parse(response.body);
+  return body.batchId;
+}
+
+/**
+ * Polls a batch until the expected number of invoices is decided.
+ */
+async function waitForBatch(
+  app: Express,
+  batchId: string,
+  expectedDecided: number,
+  timeoutMs = 15000,
+): Promise<z.infer<typeof batchDetailSchema>> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const response = await request(app).get(`/api/batches/${batchId}`);
+    if (response.status === 200) {
+      const detail = batchDetailSchema.parse(response.body);
+      if (detail.progress.decided === expectedDecided) {
+        return detail;
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 40));
+  }
+  throw new Error(`Timed out waiting for batch ${batchId} to decide ${expectedDecided} invoices.`);
+}
+
+/**
+ * Polls one invoice until the predicate matches.
+ */
+async function waitForInvoice(
+  app: Express,
+  invoiceId: string,
+  predicate: (invoice: Invoice) => boolean,
+  timeoutMs = 15000,
+): Promise<Invoice> {
+  const deadline = Date.now() + timeoutMs;
+  let last: Invoice | null = null;
+  while (Date.now() < deadline) {
+    const response = await request(app).get(`/api/invoices/${invoiceId}`);
+    if (response.status === 200) {
+      const invoice = invoiceSchema.parse(response.body);
+      last = invoice;
+      if (predicate(invoice)) {
+        return invoice;
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 40));
+  }
+  throw new Error(
+    `Timed out waiting for invoice ${invoiceId}. Last status ${last?.status ?? 'none'}, decision ${last?.decision ?? 'none'}.`,
+  );
+}
+
+/**
+ * Returns the invoice with the given file name from a batch detail.
+ */
+function invoiceByFile(detail: z.infer<typeof batchDetailSchema>, fileName: string): Invoice {
+  const found = detail.invoices.find((invoice) => invoice.fileName === fileName);
+  if (found === undefined) {
+    throw new Error(`Invoice ${fileName} not found in batch.`);
+  }
+  return found;
+}
+
+/**
+ * Lists the names of checks that failed on an invoice.
+ */
+function failedCodes(invoice: Invoice): string[] {
+  return invoice.checks.filter((check) => check.status === 'FAIL').map((check) => check.code);
+}
+
+/**
+ * Reads the error message from an API error response body.
+ */
+function errorMessage(response: { body: unknown }): string {
+  return z.object({ error: z.string() }).parse(response.body).error;
+}
+
+let harness: TestHarness;
+
+beforeAll(async () => {
+  harness = await createHarness();
+});
+
+beforeEach(async () => {
+  await seedDemoData(harness.context.repos);
+});
+
+afterAll(async () => {
+  await harness.workers.close();
+  await harness.queues.clear();
+  await harness.queues.close();
+  await cleanupTestContext(harness.context);
+});
+
+describe('batch pipeline', () => {
+  test('the five main samples give their expected decisions in one batch', async () => {
+    const names = [
+      '01-clean.pdf',
+      '02-scan-no-number.pdf',
+      '03-duplicate.pdf',
+      '04-split-po.pdf',
+      '05-bank-change.pdf',
+    ];
+    const files: FileUpload[] = [];
+    for (const fileName of names) {
+      files.push({ fileName, buffer: await readFile(join(samplesDir, fileName)) });
+    }
+    const batchId = await uploadBatch(harness.app, files);
+    const detail = await waitForBatch(harness.app, batchId, 5);
+
+    const clean = invoiceByFile(detail, '01-clean.pdf');
+    expect(clean.decision).toBe('APPROVE');
+    expect(clean.extractionSource).toBe('SAVED');
+    expect(failedCodes(clean)).toEqual([]);
+
+    const scan = invoiceByFile(detail, '02-scan-no-number.pdf');
+    expect(scan.decision).toBe('HOLD');
+    expect(scan.hasTextLayer).toBe(false);
+    expect(failedCodes(scan)).toEqual(['MISSING_FIELD']);
+    expect(scan.checks).toHaveLength(15);
+    expect(scan.checks.find((check) => check.code === 'MISSING_FIELD')?.message).toContain(
+      'invoice number',
+    );
+    expect(scan.checks.find((check) => check.code === 'TEXT_MISMATCH')?.status).toBe('SKIPPED');
+    for (const stage of ['READ', 'EXTRACT', 'VALIDATE', 'MATCH', 'DECIDE'] as const) {
+      expect(scan.stages.some((event) => event.stage === stage)).toBe(true);
+    }
+
+    const duplicate = invoiceByFile(detail, '03-duplicate.pdf');
+    expect(duplicate.decision).toBe('REJECT');
+    expect(failedCodes(duplicate)).toContain('DUPLICATE');
+    expect(duplicate.checks.find((check) => check.code === 'DUPLICATE')?.severity).toBe('REJECT');
+
+    const split = invoiceByFile(detail, '04-split-po.pdf');
+    expect(split.decision).toBe('HOLD');
+    expect(failedCodes(split)).toContain('OVER_PO_LIMIT');
+
+    const bank = invoiceByFile(detail, '05-bank-change.pdf');
+    expect(bank.decision).toBe('HOLD');
+    expect(failedCodes(bank)).toEqual(['BANK_MISMATCH']);
+    const bankFinding = bank.checks.find((check) => check.code === 'BANK_MISMATCH');
+    expect(bankFinding?.severity).toBe('FRAUD');
+    expect(bankFinding?.nextAction).toContain('number on file');
+  });
+
+  test('a broken file fails to a manual hold without stopping the rest of the batch', async () => {
+    const cleanPdf = harness.extractor.register('CLEAN-BRK-01', nimbusFields());
+    const broken = Buffer.from('%PDF-1.4\nthis is not a real pdf\n%%EOF\n', 'latin1');
+    const batchId = await uploadBatch(harness.app, [
+      { fileName: '00-broken.pdf', buffer: broken },
+      { fileName: '01-good.pdf', buffer: cleanPdf },
+    ]);
+    const detail = await waitForBatch(harness.app, batchId, 2);
+
+    const brokenInvoice = invoiceByFile(detail, '00-broken.pdf');
+    expect(brokenInvoice.status).toBe('DECIDED');
+    expect(brokenInvoice.decision).toBe('HOLD');
+    expect(brokenInvoice.reason).toContain('extraction failed after 3 attempts');
+    expect(brokenInvoice.stages.find((event) => event.stage === 'EXTRACT')?.status).toBe('FAILED');
+    expect(brokenInvoice.checks).toEqual([]);
+
+    const goodInvoice = invoiceByFile(detail, '01-good.pdf');
+    expect(goodInvoice.decision).toBe('APPROVE');
+    expect(failedCodes(goodInvoice)).toEqual([]);
+  });
+
+  test('two invoices on one purchase order cannot overspend it', async () => {
+    const firstPdf = harness.extractor.register(
+      'SPLIT-A-01',
+      nimbusFields({
+        invoiceNumber: 'NOS-SPLIT-A',
+        invoiceDate: '2026-12-15',
+        lineItems: [
+          { description: 'Office chair', quantity: 6, unitRate: 500000, amount: 3000000 },
+        ],
+        subtotal: 3000000,
+        tax: 540000,
+        total: 3540000,
+      }),
+    );
+    const secondPdf = harness.extractor.register(
+      'SPLIT-B-02',
+      nimbusFields({
+        invoiceNumber: 'NOS-SPLIT-B',
+        invoiceDate: '2026-12-16',
+        lineItems: [
+          { description: 'Office chair', quantity: 6, unitRate: 500000, amount: 3000000 },
+        ],
+        subtotal: 3000000,
+        tax: 540000,
+        total: 3540000,
+      }),
+    );
+    const batchId = await uploadBatch(harness.app, [
+      { fileName: 'split-a.pdf', buffer: firstPdf },
+      { fileName: 'split-b.pdf', buffer: secondPdf },
+    ]);
+    const detail = await waitForBatch(harness.app, batchId, 2);
+
+    const first = invoiceByFile(detail, 'split-a.pdf');
+    expect(first.decision).toBe('APPROVE');
+    const second = invoiceByFile(detail, 'split-b.pdf');
+    expect(second.decision).toBe('HOLD');
+    const overLimit = second.checks.find((check) => check.code === 'OVER_PO_LIMIT');
+    expect(overLimit?.status).toBe('FAIL');
+    expect(overLimit?.invoiceValue).toContain('35,400');
+    expect(overLimit?.expectedValue).toContain('24,600');
+    expect(failedCodes(second)).toEqual(['OVER_PO_LIMIT']);
+
+    const reviewResponse = await request(harness.app)
+      .post(`/api/invoices/${second.id}/review`)
+      .send({
+        action: 'APPROVE',
+        reviewerName: 'Ravi Menon',
+        note: 'Buyer confirmed extra spend on this PO.',
+        verifiedByPhone: false,
+      });
+    expect(reviewResponse.status).toBe(202);
+    const approved = await waitForInvoice(harness.app, second.id, (invoice) => {
+      return invoice.decision === 'APPROVE';
+    });
+    expect(approved.reviews).toHaveLength(1);
+    expect(approved.reviews[0]?.override).toBe(true);
+    expect(approved.reviews[0]?.reviewerName).toBe('Ravi Menon');
+    expect(approved.audit.some((event) => event.action === 'REVIEW_APPROVE')).toBe(true);
+  });
+
+  test('running the decide job again changes nothing', async () => {
+    const pdf = harness.extractor.register(
+      'IDEMPOTENT-01',
+      nimbusFields({ invoiceNumber: 'NOS-IDEM-01', invoiceDate: '2026-12-17' }),
+    );
+    const batchId = await uploadBatch(harness.app, [{ fileName: 'idem.pdf', buffer: pdf }]);
+    const detail = await waitForBatch(harness.app, batchId, 1);
+    const invoice = invoiceByFile(detail, 'idem.pdf');
+    expect(invoice.decision).toBe('APPROVE');
+
+    const before = await harness.context.repos.invoices.getById(invoice.id);
+    const firstRerun = await processDecideBatch(
+      { repos: harness.context.repos, queues: harness.queues },
+      batchId,
+    );
+    const secondRerun = await processDecideBatch(
+      { repos: harness.context.repos, queues: harness.queues },
+      batchId,
+    );
+    const after = await harness.context.repos.invoices.getById(invoice.id);
+    expect(firstRerun).toBe(0);
+    expect(secondRerun).toBe(0);
+    expect(after).toEqual(before);
+  });
+
+  test('requeue on startup resumes an invoice left mid extraction', async () => {
+    const pdf = harness.extractor.register(
+      'REQUEUE-01',
+      nimbusFields({ invoiceNumber: 'NOS-REQUEUE-01', invoiceDate: '2026-12-19' }),
+    );
+    const invoice = makeInvoice({
+      id: 'requeue-invoice',
+      batchId: 'requeue-batch',
+      fileName: 'requeue.pdf',
+      status: 'EXTRACTING',
+      stages: [
+        {
+          stage: 'READ',
+          status: 'RUNNING',
+          message: 'Reading the PDF file.',
+          at: '2026-12-19T10:00:00.000Z',
+        },
+      ],
+    });
+    await harness.context.repos.pdfs.save(invoice.id, pdf);
+    await harness.context.repos.invoices.create(invoice);
+    await harness.context.repos.batches.create({
+      id: invoice.batchId,
+      submitterName: 'Asha Rao',
+      submitterEmail: 'asha@company.example',
+      createdAt: '2026-12-19T10:00:00.000Z',
+      totalBytes: pdf.length,
+      invoiceIds: [invoice.id],
+    });
+
+    const result = await requeueUnfinished({
+      repos: harness.context.repos,
+      queues: harness.queues,
+    });
+    expect(result).toEqual({ extractions: 1, batches: 0 });
+    const detail = await waitForBatch(harness.app, invoice.batchId, 1);
+    const decided = invoiceByFile(detail, 'requeue.pdf');
+    expect(decided.decision).toBe('APPROVE');
+    expect(decided.audit.some((event) => event.action === 'REQUEUED')).toBe(true);
+  });
+});
+
+describe('API', () => {
+  test('rejects invalid uploads with clear messages', async () => {
+    const pdfBuffer = harness.extractor.register('VALIDATION-ONLY', nimbusFields());
+    const emptyFiles = await request(harness.app)
+      .post('/api/batches')
+      .field('submitterName', 'Asha Rao')
+      .field('submitterEmail', 'asha@company.example');
+    expect(emptyFiles.status).toBe(400);
+    expect(emptyFiles.body).toEqual({ error: 'Upload between 1 and 50 PDF files.' });
+
+    const missingFields = await request(harness.app)
+      .post('/api/batches')
+      .attach('files', pdfBuffer, { filename: 'valid.pdf', contentType: 'application/pdf' });
+    expect(missingFields.status).toBe(400);
+
+    const badEmail = await request(harness.app)
+      .post('/api/batches')
+      .field('submitterName', 'Asha Rao')
+      .field('submitterEmail', 'not-an-email')
+      .attach('files', pdfBuffer, { filename: 'valid.pdf', contentType: 'application/pdf' });
+    expect(badEmail.status).toBe(400);
+
+    const notPdfType = await request(harness.app)
+      .post('/api/batches')
+      .field('submitterName', 'Asha Rao')
+      .field('submitterEmail', 'asha@company.example')
+      .attach('files', Buffer.from('hello'), { filename: 'notes.txt', contentType: 'text/plain' });
+    expect(notPdfType.status).toBe(400);
+    expect(errorMessage(notPdfType)).toContain('not a PDF');
+
+    const fakePdf = await request(harness.app)
+      .post('/api/batches')
+      .field('submitterName', 'Asha Rao')
+      .field('submitterEmail', 'asha@company.example')
+      .attach('files', Buffer.from('not a pdf at all'), {
+        filename: 'fake.pdf',
+        contentType: 'application/pdf',
+      });
+    expect(fakePdf.status).toBe(400);
+    expect(errorMessage(fakePdf)).toContain('not a PDF');
+
+    const tooLarge = Buffer.concat([
+      Buffer.from('%PDF-1.4\n', 'latin1'),
+      Buffer.alloc(500 * 1024 + 10, 32),
+    ]);
+    const largeResponse = await request(harness.app)
+      .post('/api/batches')
+      .field('submitterName', 'Asha Rao')
+      .field('submitterEmail', 'asha@company.example')
+      .attach('files', tooLarge, { filename: 'big.pdf', contentType: 'application/pdf' });
+    expect(largeResponse.status).toBe(413);
+    expect(errorMessage(largeResponse)).toContain('500 KB');
+
+    let many = request(harness.app)
+      .post('/api/batches')
+      .field('submitterName', 'Asha Rao')
+      .field('submitterEmail', 'asha@company.example');
+    for (let index = 0; index < 51; index += 1) {
+      many = many.attach('files', pdfBuffer, {
+        filename: `file-${index}.pdf`,
+        contentType: 'application/pdf',
+      });
+    }
+    const tooMany = await many;
+    expect(tooMany.status).toBe(400);
+    expect(errorMessage(tooMany)).toContain('1 and 50');
+  });
+
+  test('upload shows a clear error when Redis storage is full', async () => {
+    const pdfs = harness.context.repos.pdfs;
+    const failingApp = createApp({
+      repos: {
+        ...harness.context.repos,
+        pdfs: {
+          save: () =>
+            Promise.reject(new Error("OOM command not allowed when used memory > 'maxmemory'.")),
+          get: (invoiceId: string) => pdfs.get(invoiceId),
+          delete: (invoiceId: string) => pdfs.delete(invoiceId),
+          deleteAll: () => pdfs.deleteAll(),
+        },
+      },
+      queues: harness.queues,
+    });
+    const pdf = harness.extractor.register(
+      'OOM-ONLY-01',
+      nimbusFields({ invoiceNumber: 'NOS-OOM-01' }),
+    );
+    const response = await request(failingApp)
+      .post('/api/batches')
+      .field('submitterName', 'Asha Rao')
+      .field('submitterEmail', 'asha@company.example')
+      .attach('files', pdf, { filename: 'oom.pdf', contentType: 'application/pdf' });
+    expect(response.status).toBe(507);
+    expect(errorMessage(response)).toContain('Redis storage is full');
+  });
+
+  test('batch status, invoice list, PDF download and dashboard summary work', async () => {
+    const fraudPdf = harness.extractor.register(
+      'FRAUD-LIST-01',
+      kaveriFields({ invoiceNumber: 'KAV-8001', bankAccount: '999999999999' }),
+    );
+    const batchId = await uploadBatch(harness.app, [{ fileName: 'fraud.pdf', buffer: fraudPdf }]);
+    const detail = await waitForBatch(harness.app, batchId, 1);
+    const fraud = invoiceByFile(detail, 'fraud.pdf');
+    expect(fraud.decision).toBe('HOLD');
+    expect(detail.progress.percentComplete).toBe(100);
+    expect(detail.progress.total).toBe(1);
+
+    const missingBatch = await request(harness.app).get('/api/batches/does-not-exist');
+    expect(missingBatch.status).toBe(404);
+    const missingInvoice = await request(harness.app).get('/api/invoices/does-not-exist');
+    expect(missingInvoice.status).toBe(404);
+
+    const pdfResponse = await request(harness.app)
+      .get(`/api/invoices/${fraud.id}/pdf`)
+      .buffer(true)
+      .parse((res, callback) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (chunk: Buffer) => chunks.push(chunk));
+        res.on('end', () => callback(null, Buffer.concat(chunks)));
+      });
+    expect(pdfResponse.status).toBe(200);
+    expect(pdfResponse.headers['content-type']).toContain('application/pdf');
+    expect(
+      Buffer.from(pdfResponse.body as Buffer)
+        .subarray(0, 5)
+        .toString('latin1'),
+    ).toBe('%PDF-');
+
+    const searchResponse = await request(harness.app).get(
+      '/api/invoices?search=KAV-8001&decision=HOLD',
+    );
+    expect(searchResponse.status).toBe(200);
+    const searchBody = z
+      .object({ items: z.array(invoiceSchema), total: z.number().int() })
+      .parse(searchResponse.body);
+    expect(searchBody.total).toBe(1);
+    expect(searchBody.items[0]?.id).toBe(fraud.id);
+
+    const historyResponse = await request(harness.app).get('/api/invoices?decision=APPROVE');
+    const historyBody = z
+      .object({ items: z.array(invoiceSchema), total: z.number().int() })
+      .parse(historyResponse.body);
+    expect(historyBody.total).toBe(2);
+
+    const dashboardResponse = await request(harness.app).get('/api/dashboard');
+    expect(dashboardResponse.status).toBe(200);
+    expect(dashboardResponse.body).toMatchObject({
+      totalInvoices: 3,
+      pending: 0,
+      byDecision: { APPROVE: 2, HOLD: 1, REJECT: 0, CORRECTION_REQUESTED: 0 },
+      amountOnHoldPaise: 2360000,
+      fraudHolds: 1,
+      batches: 2,
+    });
+  });
+
+  test('review actions enforce fraud confirmation, reject duplicates and support corrections', async () => {
+    const fraudPdf = harness.extractor.register(
+      'FRAUD-REVIEW-01',
+      kaveriFields({ invoiceNumber: 'KAV-8101', bankAccount: '999999999999' }),
+    );
+    const batchId = await uploadBatch(harness.app, [{ fileName: 'fraud.pdf', buffer: fraudPdf }]);
+    const detail = await waitForBatch(harness.app, batchId, 1);
+    const fraud = invoiceByFile(detail, 'fraud.pdf');
+    expect(fraud.decision).toBe('HOLD');
+
+    const unconfirmed = await request(harness.app).post(`/api/invoices/${fraud.id}/review`).send({
+      action: 'APPROVE',
+      reviewerName: 'Ravi Menon',
+      note: 'Looks fine.',
+      verifiedByPhone: false,
+    });
+    expect(unconfirmed.status).toBe(400);
+    expect(errorMessage(unconfirmed)).toContain('verified');
+
+    const noNote = await request(harness.app)
+      .post(`/api/invoices/${fraud.id}/review`)
+      .send({ action: 'APPROVE', reviewerName: 'Ravi Menon', verifiedByPhone: true });
+    expect(noNote.status).toBe(400);
+
+    const confirmed = await request(harness.app).post(`/api/invoices/${fraud.id}/review`).send({
+      action: 'APPROVE',
+      reviewerName: 'Ravi Menon',
+      note: 'Called Kaveri on the number on file; new account confirmed.',
+      verifiedByPhone: true,
+    });
+    expect(confirmed.status).toBe(202);
+    const approved = await waitForInvoice(
+      harness.app,
+      fraud.id,
+      (invoice) => invoice.decision === 'APPROVE',
+    );
+    expect(approved.reviews[0]?.verifiedByPhone).toBe(true);
+    expect(approved.reviews[0]?.override).toBe(true);
+    expect(failedCodes(approved)).toEqual(['BANK_MISMATCH']);
+    expect(approved.audit.some((event) => event.action === 'REVIEW_APPROVE')).toBe(true);
+
+    const duplicatePdf = harness.extractor.register('DUP-REVIEW-01', duplicateOrionFields());
+    const duplicateBatchId = await uploadBatch(harness.app, [
+      { fileName: 'duplicate.pdf', buffer: duplicatePdf },
+    ]);
+    const duplicateDetail = await waitForBatch(harness.app, duplicateBatchId, 1);
+    const duplicate = invoiceByFile(duplicateDetail, 'duplicate.pdf');
+    expect(duplicate.decision).toBe('REJECT');
+    expect(failedCodes(duplicate)).toContain('DUPLICATE');
+
+    const approveRejected = await request(harness.app)
+      .post(`/api/invoices/${duplicate.id}/review`)
+      .send({
+        action: 'APPROVE',
+        reviewerName: 'Ravi Menon',
+        note: 'Trying to approve a duplicate.',
+        verifiedByPhone: false,
+      });
+    expect(approveRejected.status).toBe(409);
+    expect(errorMessage(approveRejected)).toContain('rejected invoice cannot be approved');
+
+    const missingPdf = harness.extractor.register('MISSING-REVIEW-01', missingNumberFields());
+    const missingBatchId = await uploadBatch(harness.app, [
+      { fileName: 'missing.pdf', buffer: missingPdf },
+    ]);
+    const missingDetail = await waitForBatch(harness.app, missingBatchId, 1);
+    const missing = invoiceByFile(missingDetail, 'missing.pdf');
+    expect(missing.decision).toBe('HOLD');
+    expect(failedCodes(missing)).toEqual(['MISSING_FIELD']);
+
+    const correction = await request(harness.app).post(`/api/invoices/${missing.id}/review`).send({
+      action: 'REQUEST_CORRECTION',
+      reviewerName: 'Ravi Menon',
+      note: 'Ask Sahyadri for a numbered invoice.',
+      verifiedByPhone: false,
+    });
+    expect(correction.status).toBe(202);
+    const corrected = await waitForInvoice(
+      harness.app,
+      missing.id,
+      (invoice) => invoice.decision === 'CORRECTION_REQUESTED',
+    );
+    expect(corrected.reviews[0]?.action).toBe('REQUEST_CORRECTION');
+    expect(corrected.nextAction).toContain('corrected invoice');
+  });
+
+  test('re-running an invoice processes it again and history rows cannot be re-run', async () => {
+    const pdf = harness.extractor.register(
+      'RERUN-01',
+      nimbusFields({ invoiceNumber: 'NOS-RERUN-01', invoiceDate: '2026-12-18' }),
+    );
+    const batchId = await uploadBatch(harness.app, [{ fileName: 'rerun.pdf', buffer: pdf }]);
+    const detail = await waitForBatch(harness.app, batchId, 1);
+    const invoice = invoiceByFile(detail, 'rerun.pdf');
+    expect(invoice.decision).toBe('APPROVE');
+
+    const rerun = await request(harness.app).post(`/api/invoices/${invoice.id}/rerun`).send({});
+    expect(rerun.status).toBe(202);
+    expect(rerun.body).toMatchObject({ accepted: true, invoiceId: invoice.id });
+
+    const rerunDone = await waitForInvoice(harness.app, invoice.id, (current) => {
+      return (
+        current.status === 'DECIDED' &&
+        current.audit.some((event) => {
+          return event.action === 'RERUN_REQUESTED';
+        })
+      );
+    });
+    expect(rerunDone.decision).toBe('APPROVE');
+    expect(rerunDone.id).toBe(invoice.id);
+
+    const historyRerun = await request(harness.app)
+      .post('/api/invoices/hist-inv-0045/rerun')
+      .send({});
+    expect(historyRerun.status).toBe(409);
+  });
+
+  test('serves bundled samples and CORS headers for the frontend only', async () => {
+    const list = await request(harness.app).get('/api/samples');
+    expect(list.status).toBe(200);
+    const body = z
+      .object({ items: z.array(z.object({ fileName: z.string(), sizeBytes: z.number() })) })
+      .parse(list.body);
+    expect(body.items).toHaveLength(9);
+    expect(body.items[0]?.fileName).toBe('01-clean.pdf');
+
+    const missing = await request(harness.app).get('/api/samples/..%2Fpackage.json');
+    expect(missing.status).toBe(404);
+
+    const allowed = await request(harness.app)
+      .options('/api/batches')
+      .set('Origin', 'http://localhost:3000');
+    expect(allowed.status).toBe(204);
+    expect(allowed.headers['access-control-allow-origin']).toBe('http://localhost:3000');
+    const blocked = await request(harness.app)
+      .get('/api/settings')
+      .set('Origin', 'http://evil.example');
+    expect(blocked.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
+  test('settings can be read and updated and demo reset restores the seed', async () => {
+    const initial = await request(harness.app).get('/api/settings');
+    expect(initial.status).toBe(200);
+    expect(initial.body).toEqual(DEFAULT_SETTINGS);
+
+    const updated = await request(harness.app)
+      .put('/api/settings')
+      .send({ tolerancePercent: 5, toleranceCapPaise: 200000, approvalLimitPaise: 10000000 });
+    expect(updated.status).toBe(200);
+    expect(updated.body).toEqual({
+      tolerancePercent: 5,
+      toleranceCapPaise: 200000,
+      approvalLimitPaise: 10000000,
+    });
+
+    const badSettings = await request(harness.app)
+      .put('/api/settings')
+      .send({ tolerancePercent: -1, toleranceCapPaise: 200000, approvalLimitPaise: 10000000 });
+    expect(badSettings.status).toBe(400);
+
+    const reset = await request(harness.app).post('/api/demo/reset').send({});
+    expect(reset.status).toBe(200);
+    expect(reset.body).toEqual({ reset: true });
+
+    const settingsAfterReset = await request(harness.app).get('/api/settings');
+    expect(settingsAfterReset.body).toEqual(DEFAULT_SETTINGS);
+    const invoicesAfterReset = await request(harness.app).get('/api/invoices');
+    const listBody = z
+      .object({ items: z.array(invoiceSchema), total: z.number().int() })
+      .parse(invoicesAfterReset.body);
+    expect(listBody.total).toBe(2);
+    expect(listBody.items.every((item) => item.batchId === 'seed-history')).toBe(true);
+  });
+});
