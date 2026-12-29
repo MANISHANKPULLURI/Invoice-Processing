@@ -12,8 +12,8 @@ function stageStatus(invoice: Invoice, stage: string): StageStatus {
 
 const STYLE: Record<StageStatus, string> = {
   PENDING: 'bg-slate-100 text-slate-500',
-  RUNNING: 'bg-brand-100 text-brand-800 animate-pulse',
-  PASSED: 'bg-brand-100 text-brand-800',
+  RUNNING: 'bg-accent-100 text-accent-700 animate-pulse',
+  PASSED: 'bg-slate-800 text-white',
   FAILED: 'bg-red-100 text-red-800',
   SKIPPED: 'bg-slate-100 text-slate-500',
 };

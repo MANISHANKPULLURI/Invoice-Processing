@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { CheckList } from '../src/components/CheckList';
 import { DecisionBadge } from '../src/components/DecisionBadge';
 import { EmailDraftBox } from '../src/components/EmailDraftBox';
@@ -53,18 +53,35 @@ describe('DecisionBadge', () => {
 describe('CheckList', () => {
   afterEach(cleanup);
 
-  test('shows every status and puts failure values side by side', () => {
+  test('shows failures and skips in full and puts failure values side by side', () => {
     render(<CheckList checks={checks} />);
 
     expect(screen.getByText('Bank account matches our records')).toBeTruthy();
     expect(screen.getByText('Matches the PDF text')).toBeTruthy();
-    expect(screen.getByText('The numbers add up')).toBeTruthy();
     expect(screen.getByText('FAIL')).toBeTruthy();
     expect(screen.getByText('SKIPPED')).toBeTruthy();
-    expect(screen.getByText('PASS')).toBeTruthy();
     expect(screen.getByText('FRAUD RISK')).toBeTruthy();
     expect(screen.getByText('Account 999999999999')).toBeTruthy();
     expect(screen.getByText('Account 100000000005')).toBeTruthy();
+  });
+
+  test('folds passed checks away until you ask for them', () => {
+    render(<CheckList checks={checks} />);
+
+    expect(screen.queryByText('The numbers add up')).toBeNull();
+    const toggle = screen.getByRole('button', { name: /Show 1 passed checks/ });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.click(toggle);
+
+    expect(screen.getByText('The numbers add up')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Hide 1 passed checks/ })).toBeTruthy();
+  });
+
+  test('says so when every check passed', () => {
+    render(<CheckList checks={[checks[2] as CheckResult]} />);
+
+    expect(screen.getByText('Every check passed.')).toBeTruthy();
   });
 });
 

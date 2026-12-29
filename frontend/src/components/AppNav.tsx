@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useRuns } from '../hooks/useRuns';
+import { ThemeToggle } from './ThemeToggle';
 
 const LINKS = [
   { href: '/', label: 'Home' },
@@ -20,24 +21,28 @@ export function AppNav() {
   const latest = active[0];
 
   return (
-    <header className="border-b border-slate-200 bg-white">
+    <header className="shrink-0 border-b border-slate-200 bg-surface/90 backdrop-blur">
       <nav
         aria-label="Main"
-        className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6"
+        className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3 sm:px-6"
       >
-        <Link href="/" className="text-base font-semibold tracking-tight text-brand-800">
+        <Link
+          href="/"
+          className="flex items-center gap-2 text-base font-semibold tracking-tight text-slate-900"
+        >
+          <span aria-hidden="true" className="h-5 w-1.5 rounded-sm bg-accent-500" />
           Invoice Processing
         </Link>
-        <ul className="flex items-center gap-4">
+        <ul className="flex items-center gap-5">
           {LINKS.map((link) => (
             <li key={link.href}>
               <Link
                 href={link.href}
                 aria-current={pathname === link.href ? 'page' : undefined}
-                className={`text-sm font-medium hover:text-brand-800 ${
+                className={`text-sm font-medium underline-offset-[10px] hover:text-slate-900 ${
                   pathname === link.href
-                    ? 'text-brand-800 underline underline-offset-4'
-                    : 'text-slate-600'
+                    ? 'text-slate-900 underline decoration-accent-500 decoration-2'
+                    : 'text-slate-500'
                 }`}
               >
                 {link.label}
@@ -45,16 +50,19 @@ export function AppNav() {
             </li>
           ))}
         </ul>
-        {latest ? (
-          <Link
-            href={`/runs/${latest.id}`}
-            className="ml-auto rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-800 ring-1 ring-brand-600/30 ring-inset hover:bg-brand-100"
-          >
-            {active.length === 1 ? '1 run in progress' : `${active.length} runs in progress`}
-            {' - '}
-            {latest.decided}/{latest.totalInvoices} done
-          </Link>
-        ) : null}
+        <div className="ml-auto flex items-center gap-3">
+          {latest ? (
+            <Link
+              href={`/runs/${latest.id}`}
+              className="rounded-full bg-accent-100 px-3 py-1 text-xs font-semibold text-accent-700 ring-1 ring-accent-500/40 ring-inset hover:bg-accent-200"
+            >
+              {active.length === 1 ? '1 run in progress' : `${active.length} runs in progress`}
+              {' - '}
+              {latest.decided}/{latest.totalInvoices} done
+            </Link>
+          ) : null}
+          <ThemeToggle />
+        </div>
       </nav>
     </header>
   );

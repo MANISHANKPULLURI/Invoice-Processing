@@ -51,10 +51,12 @@ describe('Runs page', () => {
     fetchState.runs = [running, finished];
     render(<RunsPage />);
 
-    expect(await screen.findByText('In progress: 4 of 10')).toBeTruthy();
+    expect(await screen.findByText('4 of 10')).toBeTruthy();
     expect(screen.getByText('Complete')).toBeTruthy();
-    expect(screen.getAllByText(/On hold \u20B91,59,300\.00/).length).toBe(2);
+    expect(screen.getAllByText('\u20B91,59,300.00').length).toBe(2);
+    expect(screen.getAllByText('1 / 3 / 1').length).toBe(2);
     const links = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
+    expect(screen.getByRole('region', { name: 'All runs' })).toBeTruthy();
     expect(links).toContain('/runs/run-live');
     expect(links).toContain('/runs/run-done');
   });

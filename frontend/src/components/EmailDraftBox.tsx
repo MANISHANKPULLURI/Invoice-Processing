@@ -20,21 +20,27 @@ export function EmailDraftBox({ draft }: { draft: EmailDraft }) {
   }
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4">
-      {draft.to !== null ? (
-        <p className="text-sm text-slate-700">
-          To: <span className="font-medium">{draft.to}</span> (email on file)
-        </p>
-      ) : null}
-      <p className="text-sm font-semibold text-slate-900">Subject: {draft.subject}</p>
-      <pre className="mt-2 font-sans text-sm whitespace-pre-wrap text-slate-700">{draft.body}</pre>
-      <button
-        type="button"
-        onClick={() => void copy()}
-        className="mt-3 rounded-md border border-brand-700 px-3 py-1.5 text-sm font-semibold text-brand-800 hover:bg-brand-50 focus:ring-2 focus:ring-brand-600 focus:outline-none"
-      >
-        {copied ? 'Copied' : 'Copy email'}
-      </button>
+    <div className="rounded-lg border border-slate-200 bg-surface">
+      <div className="space-y-1 border-b border-slate-200 bg-slate-50 px-4 py-3 text-sm">
+        {draft.to !== null ? (
+          <p className="text-slate-700">
+            To: <span className="font-medium">{draft.to}</span> (email on file)
+          </p>
+        ) : null}
+        <p className="font-semibold text-slate-900">Subject: {draft.subject}</p>
+      </div>
+      <pre className="px-4 py-3 font-sans text-sm whitespace-pre-wrap text-slate-700">
+        {draft.body}
+      </pre>
+      <div className="border-t border-slate-200 px-4 py-3">
+        <button
+          type="button"
+          onClick={() => void copy()}
+          className="rounded-md bg-ink px-3.5 py-2 text-sm font-semibold text-on-ink hover:bg-ink-hover focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 focus:outline-none"
+        >
+          {copied ? 'Copied' : 'Copy email'}
+        </button>
+      </div>
     </div>
   );
 }

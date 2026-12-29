@@ -19,6 +19,20 @@ const ICONS: Record<string, { paths: string[]; circles?: Array<[number, number, 
   'arrow-right': { paths: ['M5 12h14', 'm13 6 6 6-6 6'] },
   'arrow-left': { paths: ['M19 12H5', 'm11 6-6 6 6 6'] },
   alert: { paths: ['M12 4 2.5 20h19z', 'M12 10v4', 'M12 17.5v.5'] },
+  sun: {
+    paths: [
+      'M12 2v2',
+      'M12 20v2',
+      'M4.9 4.9l1.4 1.4',
+      'M17.7 17.7l1.4 1.4',
+      'M2 12h2',
+      'M20 12h2',
+      'M4.9 19.1l1.4-1.4',
+      'M17.7 6.3l1.4-1.4',
+    ],
+    circles: [[12, 12, 4]],
+  },
+  moon: { paths: ['M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z'] },
   layers: { paths: ['m12 3 9 5-9 5-9-5z', 'm3 13 9 5 9-5'] },
 };
 

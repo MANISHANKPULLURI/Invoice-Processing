@@ -12,7 +12,7 @@ const STAGES = [
   },
   {
     title: 'Read',
-    color: '#1f4e79',
+    color: 'var(--stage-2)',
     actor: 'The app',
     detail: 'The app reads each PDF. A scan with no text is turned into an image first.',
   },
@@ -25,27 +25,27 @@ const STAGES = [
   },
   {
     title: 'Validate',
-    color: '#8e5bb5',
+    color: '#8e3b8c',
     actor: 'The app',
     detail: 'Amounts become exact paise, dates get one standard form, GSTIN and IFSC are tidied.',
   },
   {
     title: 'Match',
-    color: '#2f8fc9',
+    color: '#9c6644',
     actor: 'The app',
     detail:
       '15 fixed rules compare it with approved vendors, purchase orders, past invoices and limits.',
   },
   {
     title: 'Decide',
-    color: '#c2417a',
+    color: '#d6457f',
     actor: 'The app',
     detail:
       'The strictest result wins: approve, hold or reject, with a plain reason for each failed check.',
   },
   {
     title: 'Review',
-    color: '#5a67d8',
+    color: '#7a1f3d',
     actor: 'A person',
     detail:
       'A person handles every hold: approve with a note, reject, or ask the vendor to fix it.',
@@ -140,34 +140,31 @@ export function Lifecycle() {
             cy={CY}
             r={RADIUS + STROKE / 2 + 26}
             fill="none"
-            stroke="#e8ecf2"
             strokeWidth="18"
+            className="stroke-slate-200"
           />
           <circle
             cx={CX}
             cy={CY}
             r={RADIUS - STROKE / 2 - 16}
-            fill="#ffffff"
-            stroke="#e8ecf2"
             strokeWidth="6"
+            className="fill-surface stroke-slate-200"
           />
 
           <g onMouseEnter={() => choose(0)} onClick={() => choose(0)} className="cursor-pointer">
             <path
               d="M 8 392 L 98 392"
               fill="none"
-              stroke={STAGES[0]?.color}
               strokeWidth={STROKE}
               pathLength={1}
               className="ring-seg"
               data-active={active === 0}
-              style={{ '--i': 0 } as React.CSSProperties}
+              style={{ '--i': 0, stroke: STAGES[0]?.color } as React.CSSProperties}
             />
             <polygon
               points="94,370 124,392 94,414"
-              fill={STAGES[0]?.color}
               className="ring-arrow"
-              style={{ '--i': 0 } as React.CSSProperties}
+              style={{ '--i': 0, fill: STAGES[0]?.color } as React.CSSProperties}
             />
             <text
               x="52"
@@ -186,12 +183,11 @@ export function Lifecycle() {
             <path
               d="M 120 392 C 175 392, 198 335, 194 258"
               fill="none"
-              stroke={STAGES[1]?.color}
               strokeWidth={STROKE}
               pathLength={1}
               className="ring-seg"
               data-active={active === 1}
-              style={{ '--i': 1 } as React.CSSProperties}
+              style={{ '--i': 1, stroke: STAGES[1]?.color } as React.CSSProperties}
             />
             <text
               x="166"
@@ -220,20 +216,18 @@ export function Lifecycle() {
                 <path
                   d={arcPath(center - SPAN / 2, center + SPAN / 2)}
                   fill="none"
-                  stroke={stage.color}
                   strokeWidth={STROKE}
                   pathLength={1}
                   className="ring-seg"
                   data-active={active === index}
-                  style={{ '--i': index } as React.CSSProperties}
+                  style={{ '--i': index, stroke: stage.color } as React.CSSProperties}
                 />
                 {index < STAGES.length - 1 ? (
                   <polygon
                     points={arrowPoints(center + SPAN / 2)}
-                    fill={stage.color}
                     className="ring-arrow"
                     data-active={active === index}
-                    style={{ '--i': index } as React.CSSProperties}
+                    style={{ '--i': index, fill: stage.color } as React.CSSProperties}
                   />
                 ) : null}
                 <text
@@ -259,7 +253,7 @@ export function Lifecycle() {
             className="pointer-events-none"
           >
             <div className="flex h-full flex-col items-center justify-center text-center">
-              <InvoiceMark color={current?.color ?? '#1f4e79'} className="h-[88px] w-[70px]" />
+              <InvoiceMark color={current?.color ?? '#2b2f3a'} className="h-[88px] w-[70px]" />
               <span className="mt-1 text-[13px] text-slate-500">
                 Step {active + 1} of {STAGES.length}
               </span>
@@ -280,7 +274,7 @@ export function Lifecycle() {
               aria-label={`${stage.title}: ${stage.detail}`}
               onClick={() => choose(index)}
               onFocus={() => choose(index)}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold text-white transition-transform duration-200 focus:ring-2 focus:ring-brand-600 focus:ring-offset-2 focus:outline-none"
+              className="flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold text-white transition-transform duration-200 focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 focus:outline-none"
               style={{
                 backgroundColor: stage.color,
                 opacity: active === index ? 1 : 0.45,
@@ -295,8 +289,8 @@ export function Lifecycle() {
 
       <section
         aria-live="polite"
-        className="shrink-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
-        style={{ borderLeftColor: current?.color, borderLeftWidth: 5, minHeight: '6.25rem' }}
+        className="mx-auto w-full max-w-md shrink-0 rounded-xl border border-slate-200 bg-surface p-4 text-center"
+        style={{ borderTopColor: current?.color, borderTopWidth: 4, minHeight: '6.5rem' }}
       >
         <p className="text-sm font-semibold text-slate-900">
           {current?.title}

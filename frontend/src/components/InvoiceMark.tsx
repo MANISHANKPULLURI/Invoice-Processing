@@ -17,11 +17,10 @@ export function InvoiceMark({
       </defs>
       <path
         d="M10 4h32l14 14v54a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z"
-        fill="#ffffff"
-        stroke="#c5cedb"
         strokeWidth="2"
+        className="fill-surface stroke-slate-300"
       />
-      <path d="M42 4v14h14" fill="#eef1f6" stroke="#c5cedb" strokeWidth="2" />
+      <path d="M42 4v14h14" strokeWidth="2" className="fill-slate-100 stroke-slate-300" />
       <rect
         x="14"
         y="14"
@@ -30,9 +29,9 @@ export function InvoiceMark({
         rx="2"
         style={{ fill: color, transition: 'fill 0.4s' }}
       />
-      <rect x="14" y="26" width="36" height="3" rx="1.5" fill="#d6dde8" />
-      <rect x="14" y="33" width="28" height="3" rx="1.5" fill="#d6dde8" />
-      <rect x="14" y="40" width="32" height="3" rx="1.5" fill="#d6dde8" />
+      <rect x="14" y="26" width="36" height="3" rx="1.5" className="fill-slate-200" />
+      <rect x="14" y="33" width="28" height="3" rx="1.5" className="fill-slate-200" />
+      <rect x="14" y="40" width="32" height="3" rx="1.5" className="fill-slate-200" />
       <rect
         x="14"
         y="54"

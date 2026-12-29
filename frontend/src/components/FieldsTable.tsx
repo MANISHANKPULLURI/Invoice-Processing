@@ -27,7 +27,7 @@ export function FieldsTable({ invoice }: { invoice: Invoice }) {
   const evidence = invoice.evidence ?? {};
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-surface">
         <table className="w-full text-left text-sm">
           <thead className="bg-slate-50 text-xs text-slate-600">
             <tr>
@@ -56,7 +56,7 @@ export function FieldsTable({ invoice }: { invoice: Invoice }) {
         </table>
       </div>
       {fields.lineItems.length > 0 ? (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-surface">
           <table className="w-full text-left text-sm">
             <caption className="px-3 py-2 text-left text-xs font-semibold text-slate-600">
               Line items

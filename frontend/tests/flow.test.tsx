@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { InvoiceView } from '../src/components/InvoiceView';
 import { JourneyBar } from '../src/components/JourneyBar';
 import { PageNav } from '../src/components/PageNav';
@@ -139,5 +139,39 @@ describe('InvoiceView previous and next invoice', () => {
     render(<InvoiceView invoiceId="inv-3" />);
     const done = await screen.findByRole('link', { name: /All runs You reached the last invoice/ });
     expect(done.getAttribute('href')).toBe('/runs');
+  });
+});
+
+describe('InvoiceView tabs', () => {
+  beforeEach(serve);
+
+  afterEach(() => {
+    cleanup();
+    globalThis.fetch = original;
+  });
+
+  test('shows one topic at a time and switches with the tabs', async () => {
+    render(<InvoiceView invoiceId="inv-2" />);
+
+    const checks = await screen.findByRole('tab', { name: /Checks/ });
+    expect(checks.getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByText('No checks ran for this invoice.')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('tab', { name: /History/ }));
+
+    expect(screen.getByRole('tab', { name: /History/ }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.queryByText('No checks ran for this invoice.')).toBeNull();
+
+    fireEvent.click(screen.getByRole('tab', { name: /Fields and PDF/ }));
+
+    expect(screen.getByTitle('Original PDF two.pdf')).toBeTruthy();
+  });
+
+  test('keeps the decision, next step and key facts beside the tabs', async () => {
+    render(<InvoiceView invoiceId="inv-2" />);
+
+    expect(await screen.findByText('All 15 checks passed.')).toBeTruthy();
+    expect(screen.getByText('Ready for payment.')).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Invoice facts' })).toBeTruthy();
   });
 });

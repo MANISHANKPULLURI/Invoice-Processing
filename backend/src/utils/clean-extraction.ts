@@ -188,6 +188,20 @@ export function cleanIfsc(raw: string | null): string | null {
   return IFSC_PATTERN.test(value) ? value : null;
 }
 
+const RUPEE_NAMES = new Set(['INR', 'RS', 'RUPEE', 'RUPEES', '\u20B9']);
+
+/**
+ * Cleans a currency: every common way of writing the rupee becomes INR, other codes are only uppercased.
+ */
+function cleanCurrency(raw: string | null): string | null {
+  const text = cleanString(raw);
+  if (text === null) {
+    return null;
+  }
+  const letters = text.toUpperCase().replace(/[.\s]/g, '');
+  return RUPEE_NAMES.has(letters) ? 'INR' : text.toUpperCase();
+}
+
 /**
  * Cleans a bank account number by removing spaces.
  */
@@ -272,7 +286,7 @@ export function cleanExtraction(
     discount: parseMoneyToPaise(raw.discount),
     tax: parseMoneyToPaise(raw.tax),
     total: parseMoneyToPaise(raw.total),
-    currency: cleanString(raw.currency)?.toUpperCase() ?? null,
+    currency: cleanCurrency(raw.currency),
     bankAccount: cleanBankAccount(raw.bankAccount),
     ifsc: cleanIfsc(raw.ifsc),
   });

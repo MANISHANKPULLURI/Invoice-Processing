@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useBatch } from '../hooks/useBatch';
+import { useIncremental } from '../hooks/useIncremental';
 import { reportUrl } from '../lib/api';
 import { formatPaise } from '../lib/format';
 import type { Invoice } from '../lib/types';
@@ -9,16 +10,8 @@ import { DecisionBadge } from './DecisionBadge';
 import { Icon } from './Icon';
 import { JourneyBar } from './JourneyBar';
 import { PageNav } from './PageNav';
-import { StageTrack } from './StageTrack';
+import { StageDots } from './StageDots';
 import { ErrorBox, Loading } from './StatusMessage';
-
-const COUNT_STYLES = {
-  slate: 'border-slate-300 text-slate-900',
-  brand: 'border-brand-500 text-brand-800',
-  emerald: 'border-emerald-500 text-emerald-800',
-  amber: 'border-amber-500 text-amber-800',
-  red: 'border-red-500 text-red-800',
-};
 
 /**
  * Picks the invoice to open next: one that needs a person first, otherwise the first decided one.
@@ -34,71 +27,82 @@ function firstToOpen(invoices: Invoice[]): Invoice | null {
 }
 
 /**
- * Shows one invoice row with its stages and a link to its result.
+ * Shows one invoice as a row: stages, file, total, decision and a link to its result.
  */
 function RunRow({ invoice }: { invoice: Invoice }) {
   const done = invoice.status === 'DECIDED';
+  const body = (
+    <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 px-4 py-3 sm:grid-cols-[auto_minmax(0,1fr)_7rem_7.5rem]">
+      <StageDots invoice={invoice} />
+      <div className="min-w-0">
+        <p className="truncate text-sm font-semibold text-slate-900">{invoice.fileName}</p>
+        <p className="truncate text-xs text-slate-500" title={invoice.reason ?? undefined}>
+          {done && invoice.reason
+            ? invoice.reason
+            : (invoice.fields?.invoiceNumber ?? 'Reading the invoice...')}
+        </p>
+      </div>
+      <p className="tabular hidden text-right text-sm text-slate-700 sm:block">
+        {invoice.fields?.total != null ? formatPaise(invoice.fields.total) : '-'}
+      </p>
+      <div className="flex justify-end">
+        <DecisionBadge decision={invoice.decision} />
+      </div>
+    </div>
+  );
   return (
-    <li className="lift rounded-xl border border-slate-200 bg-white p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
-            <Icon name="file" className="h-5 w-5" />
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-slate-900">{invoice.fileName}</p>
-            <p className="text-xs text-slate-500">
-              {invoice.fields?.invoiceNumber ?? 'Invoice number not read yet'}
-              {invoice.fields?.total != null ? ` - ${formatPaise(invoice.fields.total)}` : ''}
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <DecisionBadge decision={invoice.decision} />
-          {done ? (
-            <Link
-              href={`/invoices/${invoice.id}`}
-              className="text-sm font-semibold text-brand-800 hover:underline"
-            >
-              View result
-            </Link>
-          ) : null}
-        </div>
-      </div>
-      <div className="mt-3">
-        <StageTrack invoice={invoice} />
-      </div>
-      {done && invoice.reason ? (
-        <p className="mt-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">{invoice.reason}</p>
-      ) : null}
+    <li className="border-b border-slate-100 last:border-b-0">
+      {done ? (
+        <Link
+          href={`/invoices/${invoice.id}`}
+          aria-label={`View result for ${invoice.fileName}`}
+          className="block hover:bg-accent-50 focus:bg-accent-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-inset"
+        >
+          {body}
+        </Link>
+      ) : (
+        body
+      )}
     </li>
   );
 }
 
 /**
- * Shows one labelled count as a card.
+ * Lists the invoices of a run a page at a time, loading more as the list is scrolled.
  */
-function Count({
-  label,
-  value,
-  tone,
-}: {
-  label: string;
-  value: number;
-  tone: keyof typeof COUNT_STYLES;
-}) {
+function RunRows({ invoices }: { invoices: Invoice[] }) {
+  const { visible, sentinel, hasMore } = useIncremental(invoices.length);
   return (
-    <div
-      className={`rounded-lg border-t-4 bg-white p-3 text-center shadow-sm ${COUNT_STYLES[tone]}`}
-    >
-      <dd className="text-2xl font-semibold">{value}</dd>
-      <dt className="text-xs text-slate-600">{label}</dt>
+    <ul>
+      {invoices.slice(0, visible).map((invoice) => (
+        <RunRow key={invoice.id} invoice={invoice} />
+      ))}
+      {hasMore ? (
+        <li ref={sentinel as never} className="px-4 py-3 text-center text-xs text-slate-400">
+          Loading more...
+        </li>
+      ) : null}
+    </ul>
+  );
+}
+
+/**
+ * Shows one line of the legend with a coloured dot, a label and a count.
+ */
+function Legend({ dot, label, value }: { dot: string; label: string; value: number }) {
+  return (
+    <div className="flex items-center justify-between py-1.5 text-sm">
+      <dt className="flex items-center gap-2 text-slate-600">
+        <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${dot}`} />
+        {label}
+      </dt>
+      <dd className="tabular font-semibold text-slate-900">{value}</dd>
     </div>
   );
 }
 
 /**
- * Shows live counts, a progress bar and per invoice stages for a batch.
+ * Shows live progress and counts on the left and the invoices in a scrolling list on the right.
  */
 export function RunView({ batchId }: { batchId: string }) {
   const { data, error, loading, reload } = useBatch(batchId);
@@ -116,69 +120,83 @@ export function RunView({ batchId }: { batchId: string }) {
   const target = firstToOpen(data.invoices);
 
   return (
-    <div className="space-y-6">
-      <JourneyBar
-        current={2}
-        links={['/', '/upload', `/runs/${batchId}`, target ? `/invoices/${target.id}` : null]}
-      />
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-          {finished ? 'Run complete' : 'Run in progress'}
-        </h1>
-        <p className="text-sm text-slate-600">
-          {progress.total} {progress.total === 1 ? 'invoice' : 'invoices'} submitted by{' '}
-          {data.submitterName}.{' '}
-          {finished
-            ? 'Open an invoice to see why it was approved, held or rejected.'
-            : 'You can leave this page. The run keeps going and stays under Runs.'}
-        </p>
-      </header>
+    <>
+      <div className="flex shrink-0 flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+            {finished ? 'Run complete' : 'Run in progress'}
+          </h1>
+          <p className="text-sm text-slate-600">
+            {progress.total} {progress.total === 1 ? 'invoice' : 'invoices'} from{' '}
+            {data.submitterName}.{finished ? '' : ' You can leave this page. The run keeps going.'}
+          </p>
+        </div>
+        <JourneyBar
+          current={2}
+          links={['/', '/upload', `/runs/${batchId}`, target ? `/invoices/${target.id}` : null]}
+        />
+      </div>
 
       {error ? <ErrorBox message={error} /> : null}
 
-      <section aria-label="Progress" className="rounded-xl border border-slate-200 bg-white p-5">
-        <div className="flex justify-between text-sm font-medium text-slate-700">
-          <span>
-            {progress.decided} of {progress.total} decided
-          </span>
-          <span>{progress.percentComplete}%</span>
-        </div>
-        <div
-          role="progressbar"
-          aria-valuenow={progress.percentComplete}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          className="mt-2 h-3 overflow-hidden rounded-full bg-slate-200"
+      <div className="grid min-h-0 flex-1 gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
+        <section
+          aria-label="Progress"
+          className="flex flex-col rounded-xl border border-slate-200 bg-surface p-5 lg:self-start"
         >
+          <p className="tabular text-4xl font-semibold tracking-tight text-slate-900">
+            {progress.decided}
+            <span className="text-xl font-medium text-slate-400"> / {progress.total}</span>
+          </p>
+          <p className="text-sm text-slate-600">invoices decided</p>
           <div
-            className={`h-full rounded-full bg-brand-600 transition-all duration-500 ${
-              finished ? '' : 'progress-live'
-            }`}
-            style={{ width: `${progress.percentComplete}%` }}
-          />
-        </div>
-        <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
-          <Count label="Queued" value={progress.queued} tone="slate" />
-          <Count label="Processing" value={progress.processing} tone="brand" />
-          <Count label="Approve" value={count('APPROVE')} tone="emerald" />
-          <Count label="Hold" value={count('HOLD')} tone="amber" />
-          <Count label="Reject" value={count('REJECT')} tone="red" />
-        </dl>
-        {finished ? (
-          <a
-            href={reportUrl(batchId)}
-            className="mt-4 inline-block rounded-md border border-brand-700 px-4 py-2 text-sm font-semibold text-brand-800 hover:bg-brand-50 focus:ring-2 focus:ring-brand-600 focus:outline-none"
+            role="progressbar"
+            aria-valuenow={progress.percentComplete}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="Run progress"
+            className="mt-4 h-2.5 overflow-hidden rounded-full bg-slate-200"
           >
-            Download PDF report
-          </a>
-        ) : null}
-      </section>
+            <div
+              className={`h-full rounded-full bg-accent-500 transition-all duration-500 ${
+                finished ? '' : 'progress-live'
+              }`}
+              style={{ width: `${progress.percentComplete}%` }}
+            />
+          </div>
+          <dl className="mt-4 divide-y divide-slate-100">
+            <Legend dot="bg-slate-300" label="Queued" value={progress.queued} />
+            <Legend dot="bg-accent-500" label="Processing" value={progress.processing} />
+            <Legend dot="bg-emerald-600" label="Approve" value={count('APPROVE')} />
+            <Legend dot="bg-amber-500" label="Hold" value={count('HOLD')} />
+            <Legend dot="bg-red-600" label="Reject" value={count('REJECT')} />
+          </dl>
+          {finished ? (
+            <a
+              href={reportUrl(batchId)}
+              className="mt-4 flex items-center justify-center gap-2 rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-900 hover:border-accent-500 hover:bg-accent-50 focus:ring-2 focus:ring-accent-500 focus:outline-none"
+            >
+              <Icon name="file" className="h-4 w-4" />
+              Download PDF report
+            </a>
+          ) : null}
+        </section>
 
-      <ul className="space-y-3">
-        {data.invoices.map((invoice) => (
-          <RunRow key={invoice.id} invoice={invoice} />
-        ))}
-      </ul>
+        <section
+          aria-label="Invoices in this run"
+          className="flex min-h-[20rem] min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-surface lg:min-h-0"
+        >
+          <div className="hidden shrink-0 grid-cols-[auto_minmax(0,1fr)_7rem_7.5rem] gap-x-4 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-medium text-slate-500 sm:grid">
+            <span className="w-[3.1rem]">Stages</span>
+            <span>Invoice and reason</span>
+            <span className="text-right">Total</span>
+            <span className="text-right">Decision</span>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <RunRows invoices={data.invoices} />
+          </div>
+        </section>
+      </div>
 
       <PageNav
         prev={{ href: '/upload', label: 'Add more invoices', hint: 'Upload' }}
@@ -193,6 +211,6 @@ export function RunView({ batchId }: { batchId: string }) {
             : null
         }
       />
-    </div>
+    </>
   );
 }

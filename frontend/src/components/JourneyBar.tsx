@@ -17,13 +17,17 @@ export function JourneyBar({ current, links }: { current: number; links: Array<s
         const state = index === current ? 'current' : index < current ? 'done' : 'todo';
         const style =
           state === 'current'
-            ? 'bg-brand-700 text-white'
+            ? 'bg-ink text-on-ink'
             : state === 'done'
-              ? 'bg-brand-50 text-brand-800 ring-1 ring-brand-600/30 ring-inset'
-              : 'bg-slate-100 text-slate-500';
+              ? 'bg-surface text-slate-700 ring-1 ring-slate-300 ring-inset'
+              : 'bg-transparent text-slate-400';
         const body = (
           <>
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/25 text-xs font-bold">
+            <span
+              className={`flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold ${
+                state === 'current' ? 'bg-accent-500 text-slate-900' : 'bg-slate-200 text-slate-600'
+              }`}
+            >
               {state === 'done' ? <Icon name="check" className="h-3 w-3" /> : index + 1}
             </span>
             {step}
@@ -34,7 +38,7 @@ export function JourneyBar({ current, links }: { current: number; links: Array<s
             {href && state !== 'current' ? (
               <Link
                 href={href}
-                className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium hover:opacity-80 focus:ring-2 focus:ring-brand-600 focus:outline-none ${style}`}
+                className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium hover:bg-slate-100 focus:ring-2 focus:ring-accent-500 focus:outline-none ${style}`}
               >
                 {body}
               </Link>

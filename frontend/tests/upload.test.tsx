@@ -27,11 +27,12 @@ describe('UploadPage', () => {
   test('sample runs need a name and email, then start on the server and open the run', async () => {
     render(<UploadPage />);
 
-    const ten = (await screen.findByRole('button', {
-      name: /Quick mix - 10 invoices/,
-    })) as HTMLButtonElement;
+    fireEvent.click(screen.getByRole('tab', { name: /Sample mixes/ }));
+    const ten = screen.getByRole('button', {
+      name: /Start Quick mix - 10 invoices/,
+    }) as HTMLButtonElement;
     expect(ten.disabled).toBe(true);
-    expect(screen.getByRole('button', { name: /Full mix - 20 invoices/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Start Full mix - 20 invoices/ })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /50/ })).toBeNull();
 
     fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Asha Rao' } });
@@ -44,11 +45,33 @@ describe('UploadPage', () => {
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/runs/run-1'));
   });
 
-  test('lists the single samples as cards with a plain description', async () => {
+  test('lists the single samples with a plain description and adds one to your files', async () => {
     render(<UploadPage />);
 
+    fireEvent.click(screen.getByRole('tab', { name: /Single samples/ }));
     expect(await screen.findByText('Clean invoice')).toBeTruthy();
     expect(screen.getByText('Everything matches. Approved.')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Clean invoice' }));
+
+    await waitFor(() => expect(screen.getByText('01-clean.pdf')).toBeTruthy());
+    expect(screen.getByRole('tab', { name: /Your files/ }).getAttribute('aria-selected')).toBe(
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Run 1 invoice' })).toBeTruthy();
+  });
+
+  test('shows an empty state before any file is chosen and lets you remove one', async () => {
+    render(<UploadPage />);
+
+    expect(screen.getByText('No invoices chosen yet')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('tab', { name: /Single samples/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Add Clean invoice' }));
+    await waitFor(() => expect(screen.getByText('01-clean.pdf')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'Remove 01-clean.pdf' }));
+
+    expect(screen.getByText('No invoices chosen yet')).toBeTruthy();
   });
 
   test('shows the steps in order and a previous and next button', async () => {

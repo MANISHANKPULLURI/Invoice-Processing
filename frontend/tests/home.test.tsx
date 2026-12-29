@@ -22,15 +22,18 @@ describe('HomePage', () => {
     expect(screen.getByRole('link', { name: 'Runs' }).getAttribute('href')).toBe('/runs');
   });
 
-  test('speaks to an accounts payable analyst and gives one way forward', () => {
+  test('states only facts about the app and gives one way forward', () => {
     render(<HomePage />);
 
     expect(screen.getByText('For accounts payable teams')).toBeTruthy();
-    expect(screen.getByText('You are an accounts payable analyst')).toBeTruthy();
+    expect(screen.getByText('checks on every invoice')).toBeTruthy();
+    expect(screen.getByText('PDFs in one run')).toBeTruthy();
+    expect(screen.getByText('outcomes: approve, hold, reject')).toBeTruthy();
+    expect(screen.queryByText(/400 vendor invoices/)).toBeNull();
+    expect(screen.queryByText(/You are an accounts payable analyst/)).toBeNull();
     const next = screen.getByRole('link', { name: /Start with step 1: Upload/ });
     expect(next.getAttribute('href')).toBe('/upload');
     expect(screen.queryByRole('link', { name: /View past runs/ })).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Three outcomes' })).toBeNull();
   });
 
   test('fits one screen on large displays without scrolling', () => {

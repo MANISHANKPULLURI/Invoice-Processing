@@ -4,25 +4,105 @@
   --font-sans:
     'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
     Arial, sans-serif;
-  --color-brand-50: #f2f7fb;
-  --color-brand-100: #e3eef7;
-  --color-brand-200: #c6dbed;
-  --color-brand-300: #9cc0de;
-  --color-brand-400: #6a9fcb;
-  --color-brand-500: #3b7db5;
-  --color-brand-600: #2a6296;
-  --color-brand-700: #1f4e79;
-  --color-brand-800: #183d60;
-  --color-brand-900: #112c47;
+  --color-brand-50: #f4f4f5;
+  --color-brand-100: #e7e7ea;
+  --color-brand-200: #d1d2d8;
+  --color-brand-300: #a9acb6;
+  --color-brand-400: #7a7f8c;
+  --color-brand-500: #525866;
+  --color-brand-600: #373c49;
+  --color-brand-700: #262a35;
+  --color-brand-800: #1a1d26;
+  --color-brand-900: #101218;
+  --color-accent-50: #fff7e8;
+  --color-accent-100: #ffecc9;
+  --color-accent-200: #fed795;
+  --color-accent-300: #fbbf5d;
+  --color-accent-400: #f5a63a;
+  --color-accent-500: #e8912d;
+  --color-accent-600: #c9741a;
+  --color-accent-700: #9a5612;
+  --color-surface: #ffffff;
+  --color-ink: #1a1d26;
+  --color-on-ink: #ffffff;
+  --color-ink-hover: #373c49;
+}
+
+:root {
+  --page-bg: #f4f4f2;
+  --page-dot: rgba(24, 24, 27, 0.08);
+  --page-wash: #ffffff;
+  --stage-2: #2b2f3a;
+}
+
+.dark {
+  color-scheme: dark;
+  --page-bg: #0f1115;
+  --page-dot: rgba(255, 255, 255, 0.06);
+  --page-wash: rgba(255, 255, 255, 0.03);
+  --stage-2: #8a95ab;
+  --color-surface: #171a21;
+  --color-ink: #f1f3f6;
+  --color-on-ink: #14161b;
+  --color-ink-hover: #cfd4dc;
+  --color-slate-50: #1c2028;
+  --color-slate-100: #232832;
+  --color-slate-200: #2e3440;
+  --color-slate-300: #3d4452;
+  --color-slate-400: #788193;
+  --color-slate-500: #9aa3b2;
+  --color-slate-600: #b4bbc7;
+  --color-slate-700: #cbd1da;
+  --color-slate-800: #e2e6ec;
+  --color-slate-900: #f1f3f6;
+  --color-slate-950: #fafbfc;
+  --color-emerald-50: #0f2a22;
+  --color-emerald-100: #123629;
+  --color-emerald-200: #1b4a39;
+  --color-emerald-700: #34d399;
+  --color-emerald-800: #6ee7b7;
+  --color-emerald-900: #a7f3d0;
+  --color-amber-50: #2b2209;
+  --color-amber-100: #3a2d0b;
+  --color-amber-200: #4d3b0e;
+  --color-amber-700: #fbbf24;
+  --color-amber-800: #fcd34d;
+  --color-amber-900: #fde68a;
+  --color-red-50: #2e1417;
+  --color-red-100: #3b1a1e;
+  --color-red-200: #54262b;
+  --color-red-700: #f87171;
+  --color-red-800: #fca5a5;
+  --color-red-900: #fecaca;
+  --color-accent-50: #2a2112;
+  --color-accent-100: #3a2c14;
+  --color-accent-200: #54401a;
+  --color-accent-300: #7a5a1f;
+  --color-accent-600: #f5b04e;
+  --color-accent-700: #fbbf5d;
+  --color-brand-50: #1c2028;
+  --color-brand-100: #232832;
+  --color-brand-200: #2e3440;
+  --color-brand-300: #3d4452;
+  --color-brand-400: #788193;
+  --color-brand-500: #9aa3b2;
+  --color-brand-600: #b4bbc7;
+  --color-brand-700: #e2e6ec;
+  --color-brand-800: #f1f3f6;
+  --color-brand-900: #fafbfc;
+}
+
+* {
+  --tw-ring-offset-color: var(--color-surface);
 }
 
 body {
   font-family: var(--font-sans);
-  color: #0f172a;
-  background-color: #f4f6fa;
+  color: var(--color-slate-900);
+  background-color: var(--page-bg);
   background-image:
-    radial-gradient(rgba(31, 78, 121, 0.1) 1px, transparent 1px),
-    linear-gradient(180deg, #ffffff 0, rgba(255, 255, 255, 0) 420px);
+    radial-gradient(var(--page-dot) 1px, transparent 1px),
+    linear-gradient(180deg, var(--page-wash) 0, transparent 420px);
   background-size:
     22px 22px,
     100% 100%;
@@ -42,10 +122,10 @@ body {
 @keyframes ring-glow {
   0%,
   100% {
-    filter: drop-shadow(0 0 0 rgba(31, 78, 121, 0));
+    filter: drop-shadow(0 0 0 rgba(38, 42, 53, 0));
   }
   50% {
-    filter: drop-shadow(0 4px 8px rgba(31, 78, 121, 0.35));
+    filter: drop-shadow(0 4px 8px rgba(38, 42, 53, 0.35));
   }
 }
 

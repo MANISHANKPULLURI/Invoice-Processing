@@ -134,3 +134,39 @@ describe('cleaning an AI extraction', () => {
     expect(evidence.delivery).toBeUndefined();
   });
 });
+
+describe('currency cleaning', () => {
+  /**
+   * Cleans one currency string through the full extraction cleaner.
+   */
+  function currencyOf(value: string | null): string | null {
+    return cleanExtraction({ ...rawFields, currency: value }, {}).fields.currency;
+  }
+
+  test('turns every common way of writing the rupee into INR', () => {
+    for (const written of [
+      'INR',
+      'inr',
+      'Rs',
+      'RS',
+      'Rs.',
+      'rs .',
+      'Rupees',
+      'Rupee',
+      '\u20B9',
+      ' INR ',
+    ]) {
+      expect(currencyOf(written)).toBe('INR');
+    }
+  });
+
+  test('keeps other currencies so the rules can hold them', () => {
+    expect(currencyOf('usd')).toBe('USD');
+    expect(currencyOf('EUR')).toBe('EUR');
+  });
+
+  test('leaves a missing currency empty', () => {
+    expect(currencyOf(null)).toBeNull();
+    expect(currencyOf('  ')).toBeNull();
+  });
+});
