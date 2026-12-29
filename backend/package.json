@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "bun --watch src/server.ts",
     "worker": "bun src/worker.ts",
+    "smoke": "bun scripts/smoke-test.ts",
     "build": "bun build src/server.ts src/worker.ts --target bun --outdir dist --packages external",
     "start": "bun dist/server.js",
     "typecheck": "tsc --noEmit",
