@@ -1048,13 +1048,35 @@ describe('API', () => {
     const dashboardResponse = await request(harness.app).get('/api/dashboard');
     expect(dashboardResponse.status).toBe(200);
     expect(dashboardResponse.body).toMatchObject({
-      totalInvoices: 3,
+      totalInvoices: 1,
       pending: 0,
-      byDecision: { APPROVE: 2, HOLD: 1, REJECT: 0, CORRECTION_REQUESTED: 0 },
+      byDecision: { APPROVE: 0, HOLD: 1, REJECT: 0, CORRECTION_REQUESTED: 0 },
       amountOnHoldPaise: 2360000,
       fraudHolds: 1,
-      batches: 2,
+      batches: 1,
     });
+
+    const uploadedOnly = await request(harness.app).get('/api/invoices?uploaded=true');
+    const uploadedBody = z
+      .object({ items: z.array(invoiceSchema), total: z.number().int() })
+      .parse(uploadedOnly.body);
+    expect(uploadedBody.total).toBe(1);
+    expect(uploadedBody.items[0]?.fileName).toBe('fraud.pdf');
+
+    const everything = await request(harness.app).get('/api/invoices');
+    expect(z.object({ total: z.number() }).parse(everything.body).total).toBe(3);
+
+    const secondPage = await request(harness.app).get('/api/invoices?pageSize=2&page=2');
+    const pageBody = z
+      .object({ items: z.array(invoiceSchema), total: z.number(), page: z.number() })
+      .parse(secondPage.body);
+    expect(pageBody).toMatchObject({ total: 3, page: 2 });
+    expect(pageBody.items).toHaveLength(1);
+
+    const searched = await request(harness.app).get('/api/invoices?uploaded=true&search=kaveri');
+    expect(z.object({ total: z.number() }).parse(searched.body).total).toBe(1);
+    const missed = await request(harness.app).get('/api/invoices?uploaded=true&search=zzz');
+    expect(z.object({ total: z.number() }).parse(missed.body).total).toBe(0);
   });
 
   test('review actions enforce fraud confirmation, reject duplicates and support corrections', async () => {

@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import type { AppContext } from '../interfaces/app-context';
 import { listInvoicesQuerySchema } from '../schemas/request.schema';
 import type { Invoice } from '../schemas/workflow.schema';
+import { SEED_HISTORY_BATCH_ID } from '../repositories/seed';
 import { findApprovedVendor } from '../rules/helpers';
 import { appendAudit } from '../services/invoice-log';
 import { HttpError } from '../utils/http-error';
@@ -59,6 +60,9 @@ export async function listInvoicesController(
       return false;
     }
     if (query.batchId !== undefined && invoice.batchId !== query.batchId) {
+      return false;
+    }
+    if (query.uploaded === 'true' && invoice.batchId === SEED_HISTORY_BATCH_ID) {
       return false;
     }
     if (query.decision !== undefined) {
@@ -127,7 +131,7 @@ export async function rerunInvoiceController(
   res: Response,
 ): Promise<void> {
   const invoice = await requireInvoice(context, routeParam(req, 'id'));
-  if (invoice.status !== 'DECIDED' || invoice.batchId === 'seed-history') {
+  if (invoice.status !== 'DECIDED' || invoice.batchId === SEED_HISTORY_BATCH_ID) {
     throw new HttpError(409, 'Only a decided invoice can be re-run.');
   }
   const at = new Date().toISOString();

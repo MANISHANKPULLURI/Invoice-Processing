@@ -12,7 +12,7 @@ import {
   type Invoice,
 } from '../schemas/workflow.schema';
 
-const SEED_HISTORY_BATCH_ID = 'seed-history';
+export const SEED_HISTORY_BATCH_ID = 'seed-history';
 const seedVendors = z.array(vendorSchema).parse(vendorsData);
 const seedPurchaseOrders = z.array(purchaseOrderSchema).parse(purchaseOrdersData);
 const seedHistory = z.array(historyEntrySchema).parse(historyData);

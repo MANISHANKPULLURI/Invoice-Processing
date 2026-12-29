@@ -6,9 +6,8 @@ import { invoiceSchema, type Batch, type Invoice } from '../schemas/workflow.sch
 import { chunk } from '../utils/chunk';
 import { HttpError } from '../utils/http-error';
 import { appendAudit } from './invoice-log';
-import { seedDemoData } from '../repositories/seed';
+import { SEED_HISTORY_BATCH_ID, seedDemoData } from '../repositories/seed';
 
-const SEED_HISTORY_BATCH_ID = 'seed-history';
 export const MAX_UPLOAD_FILES = 50;
 export const MAX_PDF_BYTES = 500 * 1024;
 export const MAX_BATCH_BYTES = 10 * 1024 * 1024;
