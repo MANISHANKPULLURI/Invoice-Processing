@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useBatch } from '../hooks/useBatch';
+import { reportUrl } from '../lib/api';
 import { formatPaise } from '../lib/format';
 import type { Invoice } from '../lib/types';
 import { DecisionBadge } from './DecisionBadge';
@@ -114,12 +115,20 @@ export function RunView({ batchId }: { batchId: string }) {
       </ul>
 
       {finished ? (
-        <Link
-          href="/upload"
-          className="inline-block rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800"
-        >
-          Start another run
-        </Link>
+        <div className="flex flex-wrap gap-3">
+          <a
+            href={reportUrl(batchId)}
+            className="rounded-md border border-teal-700 px-4 py-2 text-sm font-semibold text-teal-800 hover:bg-teal-50 focus:ring-2 focus:ring-teal-600 focus:outline-none"
+          >
+            Download PDF report
+          </a>
+          <Link
+            href="/upload"
+            className="inline-block rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800"
+          >
+            Start another run
+          </Link>
+        </div>
       ) : null}
     </div>
   );

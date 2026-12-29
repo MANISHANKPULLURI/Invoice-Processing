@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  downloadBatchReportController,
   getBatchController,
   listBatchesController,
   uploadBatchController,
@@ -15,5 +16,6 @@ export function createBatchRouter(context: AppContext): Router {
   router.get('/', (req, res) => listBatchesController(context, req, res));
   router.post('/', uploadPdfFiles, (req, res) => uploadBatchController(context, req, res));
   router.get('/:id', (req, res) => getBatchController(context, req, res));
+  router.get('/:id/report', (req, res) => downloadBatchReportController(context, req, res));
   return router;
 }

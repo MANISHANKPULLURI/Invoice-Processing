@@ -34,6 +34,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 /**
+ * Builds the URL of a batch's PDF report.
+ */
+export function reportUrl(batchId: string): string {
+  return `${API_URL}/api/batches/${batchId}/report`;
+}
+
+/**
  * Builds the URL of an invoice's original PDF.
  */
 export function pdfUrl(invoiceId: string): string {
