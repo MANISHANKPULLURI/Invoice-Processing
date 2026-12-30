@@ -86,6 +86,18 @@ describe('Settings screen', () => {
     expect(await screen.findByText(/Saved\./)).toBeTruthy();
   });
 
+  test('leads back to Home and on to Upload', async () => {
+    serve();
+    render(<SettingsPage />);
+
+    expect((await screen.findByRole('link', { name: /Previous Home/ })).getAttribute('href')).toBe(
+      '/',
+    );
+    expect(screen.getByRole('link', { name: /Next Upload invoices/ }).getAttribute('href')).toBe(
+      '/upload',
+    );
+  });
+
   test('blocks saving an invalid value', async () => {
     serve();
     render(<SettingsPage />);

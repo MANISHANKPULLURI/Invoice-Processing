@@ -118,7 +118,9 @@ export function SettingsView() {
     <>
       <div className="shrink-0">
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Settings</h1>
-        <p className="text-sm text-slate-600">Limits used by the PO and approval checks.</p>
+        <p className="text-sm text-slate-600">
+          These limits apply to every invoice checked from now on.
+        </p>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {loadError ? <ErrorBox message={loadError} /> : null}
