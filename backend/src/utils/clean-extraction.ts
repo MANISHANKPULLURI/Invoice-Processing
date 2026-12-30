@@ -1,3 +1,4 @@
+import { currencyInAmount, normalizeCurrency, parseMoney } from './currency';
 import {
   invoiceFieldsSchema,
   type Evidence,
@@ -9,6 +10,7 @@ import {
 
 const GSTIN_PATTERN = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z]Z[0-9A-Z]$/;
 const IFSC_PATTERN = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+const BIC_PATTERN = /^[A-Z]{6}[A-Z0-9]{2}(?:[A-Z0-9]{3})?$/;
 
 const MONTHS: Record<string, number> = {
   jan: 1,
@@ -90,38 +92,7 @@ function cleanString(value: string | null): string | null {
  * Parses an amount printed in rupees into integer paise, accepting Indian grouping.
  */
 export function parseMoneyToPaise(raw: string | null): number | null {
-  if (raw === null) {
-    return null;
-  }
-  let text = raw.trim();
-  const parenthesised = /^\((.*)\)$/.exec(text);
-  if (parenthesised?.[1]) {
-    text = `-${parenthesised[1].trim()}`;
-  }
-  const prefixMatch = /^(?:rs\.?|inr|\u20b9)\s*/i.exec(text);
-  if (prefixMatch) {
-    text = text.slice(prefixMatch[0].length).trim();
-  }
-  const suffixMatch = /\s*(?:rs\.?|inr)$/i.exec(text);
-  if (suffixMatch) {
-    text = text.slice(0, text.length - suffixMatch[0].length).trim();
-  }
-  const negative = text.startsWith('-');
-  if (negative) {
-    text = text.slice(1).trim();
-  }
-  text = text.replace(/[,\s]/g, '');
-  const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(text);
-  if (!match?.[1]) {
-    return null;
-  }
-  const whole = Number(match[1]);
-  const fraction = Number((match[2] ?? '').padEnd(2, '0'));
-  if (!Number.isSafeInteger(whole)) {
-    return null;
-  }
-  const paise = whole * 100 + fraction;
-  return negative ? -paise : paise;
+  return parseMoney(raw, 'INR');
 }
 
 /**
@@ -178,28 +149,24 @@ export function cleanGstin(raw: string | null): string | null {
 }
 
 /**
- * Cleans an IFSC by uppercasing and removing spaces, returning null when it is not valid.
+ * Cleans a bank routing code by uppercasing and removing spaces. Rupee invoices need an IFSC; other currencies also accept a SWIFT or BIC code.
  */
-export function cleanIfsc(raw: string | null): string | null {
+export function cleanIfsc(raw: string | null, currency: string | null = 'INR'): string | null {
   if (raw === null) {
     return null;
   }
   const value = raw.toUpperCase().replace(/\s+/g, '');
-  return IFSC_PATTERN.test(value) ? value : null;
+  if (IFSC_PATTERN.test(value)) {
+    return value;
+  }
+  return currency !== null && currency !== 'INR' && BIC_PATTERN.test(value) ? value : null;
 }
 
-const RUPEE_NAMES = new Set(['INR', 'RS', 'RUPEE', 'RUPEES', '\u20B9']);
-
 /**
- * Cleans a currency: every common way of writing the rupee becomes INR, other codes are only uppercased.
+ * Cleans a currency into an ISO code: the rupee in any spelling, common symbols and ISO codes. Unknown text stays uppercase so it can be refused.
  */
 function cleanCurrency(raw: string | null): string | null {
-  const text = cleanString(raw);
-  if (text === null) {
-    return null;
-  }
-  const letters = text.toUpperCase().replace(/[.\s]/g, '');
-  return RUPEE_NAMES.has(letters) ? 'INR' : text.toUpperCase();
+  return normalizeCurrency(cleanString(raw));
 }
 
 /**
@@ -209,19 +176,19 @@ function cleanBankAccount(raw: string | null): string | null {
   if (raw === null) {
     return null;
   }
-  const value = raw.replace(/\s+/g, '');
+  const value = raw.replace(/\s+/g, '').toUpperCase();
   return value === '' ? null : value;
 }
 
 /**
  * Cleans one raw line item into parsed integers and text.
  */
-function cleanLineItem(raw: RawLineItem): LineItem {
+function cleanLineItem(raw: RawLineItem, currency: string | null): LineItem {
   return {
     description: cleanString(raw.description),
     quantity: parseQuantity(raw.quantity),
-    unitRate: parseMoneyToPaise(raw.unitRate),
-    amount: parseMoneyToPaise(raw.amount),
+    unitRate: parseMoney(raw.unitRate, currency),
+    amount: parseMoney(raw.amount, currency),
   };
 }
 
@@ -271,6 +238,11 @@ export function cleanExtraction(
   raw: RawInvoiceFields,
   rawEvidence: Record<string, string | null>,
 ): { fields: InvoiceFields; evidence: Evidence } {
+  const currency =
+    cleanCurrency(raw.currency) ??
+    currencyInAmount(raw.total) ??
+    currencyInAmount(raw.subtotal) ??
+    null;
   const fields = invoiceFieldsSchema.parse({
     documentType: raw.documentType,
     vendorName: cleanString(raw.vendorName),
@@ -278,17 +250,17 @@ export function cleanExtraction(
     invoiceNumber: cleanString(raw.invoiceNumber),
     invoiceDate: parseInvoiceDate(raw.invoiceDate),
     poNumber: cleanString(raw.poNumber),
-    lineItems: raw.lineItems.map(cleanLineItem),
-    subtotal: parseMoneyToPaise(raw.subtotal),
-    delivery: parseMoneyToPaise(raw.delivery),
-    packing: parseMoneyToPaise(raw.packing),
-    otherCharges: parseMoneyToPaise(raw.otherCharges),
-    discount: parseMoneyToPaise(raw.discount),
-    tax: parseMoneyToPaise(raw.tax),
-    total: parseMoneyToPaise(raw.total),
-    currency: cleanCurrency(raw.currency),
+    lineItems: raw.lineItems.map((item) => cleanLineItem(item, currency)),
+    subtotal: parseMoney(raw.subtotal, currency),
+    delivery: parseMoney(raw.delivery, currency),
+    packing: parseMoney(raw.packing, currency),
+    otherCharges: parseMoney(raw.otherCharges, currency),
+    discount: parseMoney(raw.discount, currency),
+    tax: parseMoney(raw.tax, currency),
+    total: parseMoney(raw.total, currency),
+    currency,
     bankAccount: cleanBankAccount(raw.bankAccount),
-    ifsc: cleanIfsc(raw.ifsc),
+    ifsc: cleanIfsc(raw.ifsc, currency),
   });
   return { fields, evidence: cleanEvidence(raw, rawEvidence) };
 }

@@ -121,7 +121,8 @@ export function SettingsView() {
           Settings
         </h1>
         <p className="text-sm text-slate-600">
-          These limits apply to every invoice checked from now on.
+          These limits are in rupees and apply to rupee invoices checked from now on. Invoices in
+          other currencies are not compared with them and are left for a person to decide.
         </p>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">

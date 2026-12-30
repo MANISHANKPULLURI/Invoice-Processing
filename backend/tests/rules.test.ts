@@ -196,7 +196,7 @@ describe('INVALID_VALUE', () => {
   for (const overrides of [
     { total: 0 },
     { total: -5900000 },
-    { currency: 'USD' },
+    { currency: 'XYZ' },
     { invoiceDate: isoDateFromToday(1) },
   ]) {
     test(`holds for ${JSON.stringify(overrides)}`, () => {

@@ -1,7 +1,6 @@
-import { formatPaise } from '../utils/money';
 import { normalizeInvoiceNumber } from '../utils/normalize';
 import type { Check } from './check';
-import { failResult, passResult, sameVendor, skipResult } from './helpers';
+import { currencyOf, failResult, moneyFor, passResult, sameVendor, skipResult } from './helpers';
 
 export const possibleDuplicateCheck: Check = {
   code: 'POSSIBLE_DUPLICATE',
@@ -13,6 +12,7 @@ export const possibleDuplicateCheck: Check = {
     const normalized = fields.invoiceNumber ? normalizeInvoiceNumber(fields.invoiceNumber) : '';
     const total = fields.total;
     const date = fields.invoiceDate;
+    const money = moneyFor(fields);
 
     if (!normalized && (total === null || date === null)) {
       return skipResult(
@@ -59,15 +59,16 @@ export const possibleDuplicateCheck: Check = {
         total !== null &&
         date !== null &&
         other.total === total &&
+        currencyOf(other) === currencyOf(fields) &&
         other.invoiceDate === date &&
         numbersDiffer
       ) {
         return failResult({
           code: 'POSSIBLE_DUPLICATE',
           severity: 'HOLD',
-          message: `The same vendor, total ${formatPaise(total)} and invoice date ${date} appear on invoice ${otherLabel} (record ${candidate.id}), which is ${candidate.decision === 'APPROVE' ? 'approved' : 'on hold'}.`,
-          invoiceValue: `${fields.invoiceNumber ?? 'missing number'}, ${formatPaise(total)}, ${date}`,
-          expectedValue: `No other invoice with ${formatPaise(total)} on ${date}`,
+          message: `The same vendor, total ${money(total)} and invoice date ${date} appear on invoice ${otherLabel} (record ${candidate.id}), which is ${candidate.decision === 'APPROVE' ? 'approved' : 'on hold'}.`,
+          invoiceValue: `${fields.invoiceNumber ?? 'missing number'}, ${money(total)}, ${date}`,
+          expectedValue: `No other invoice with ${money(total)} on ${date}`,
           nextAction: 'Check the earlier invoice with the vendor before paying either one.',
         });
       }

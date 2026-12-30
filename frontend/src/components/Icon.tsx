@@ -1,4 +1,7 @@
 const ICONS: Record<string, { paths: string[]; circles?: Array<[number, number, number]> }> = {
+  sheet: {
+    paths: ['M4 5h16v14H4z', 'M4 10h16', 'M4 15h16', 'M10 5v14'],
+  },
   download: { paths: ['M12 4v12', 'm7 11 5 5 5-5', 'M4 20h16'] },
   upload: { paths: ['M12 16V4', 'm7 9 5-5 5 5', 'M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3'] },
   file: {

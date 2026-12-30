@@ -1,7 +1,7 @@
 'use client';
 
 import { useDashboard } from '../hooks/useDashboard';
-import { formatPaise } from '../lib/format';
+import { totalsLines } from '../lib/format';
 
 /**
  * Shows one count as a small tile with a coloured dot, a big number and a line of detail.
@@ -58,7 +58,7 @@ export function SummaryStrip({ batchId }: { batchId: string | null }) {
       <Tile
         label="On hold"
         value={count(data?.byDecision.HOLD)}
-        detail={data ? formatPaise(data.amountOnHoldPaise) : ' '}
+        detail={data ? totalsLines(data.amountsOnHold).join(' + ') : ' '}
         dot="bg-amber-500"
       />
       <Tile

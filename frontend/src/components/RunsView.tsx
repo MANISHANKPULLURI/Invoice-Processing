@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRuns } from '../hooks/useRuns';
 import { useIncremental } from '../hooks/useIncremental';
 import { reportUrl } from '../lib/api';
-import { formatPaise, formatTime } from '../lib/format';
+import { formatTime, totalsLines } from '../lib/format';
 import type { BatchSummary } from '../lib/types';
 import { Icon } from './Icon';
 import { ErrorBox, Loading } from './StatusMessage';
@@ -78,7 +78,11 @@ function RunRow({
           {run.approved} / {run.held} / {run.rejected}
         </span>
         <span className="tabular text-right text-sm text-slate-800">
-          {run.amountOnHoldPaise > 0 ? formatPaise(run.amountOnHoldPaise) : '-'}
+          {totalsLines(run.amountsOnHold).map((line) => (
+            <span key={line} className="block">
+              {line}
+            </span>
+          ))}
         </span>
       </button>
       <Link
@@ -132,7 +136,7 @@ export function RunsView({
   }
   return (
     <section aria-label="All runs" className="flex min-h-0 flex-1 flex-col">
-      <div className="hidden shrink-0 grid-cols-[minmax(0,1fr)_6.5rem_6rem_9rem_7rem] gap-x-4 border-b border-slate-200 bg-slate-50 py-2 pr-[11.25rem] pl-4 text-xs font-medium text-slate-500 sm:grid">
+      <div className="hidden shrink-0 grid-cols-[minmax(0,1fr)_6.5rem_6rem_9rem_7rem] gap-x-4 border-b border-slate-200 bg-slate-50 py-2 pr-[14rem] pl-4 text-xs font-medium text-slate-500 sm:grid">
         <span>Run</span>
         <span>Status</span>
         <span>Mix</span>

@@ -11,9 +11,11 @@ export const emptyDashboard = {
   totalInvoices: 0,
   pending: 0,
   byDecision: { APPROVE: 0, HOLD: 0, REJECT: 0, CORRECTION_REQUESTED: 0 },
-  amountOnHoldPaise: 0,
+  amountsOnHold: [],
   fraudHolds: 0,
   batches: 0,
+  findings: [],
+  vendorsAtRisk: [],
 };
 export const fetchState: {
   runs: unknown[];

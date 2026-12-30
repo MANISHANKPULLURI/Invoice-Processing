@@ -126,17 +126,24 @@ export interface BatchSummary {
   held: number;
   rejected: number;
   correctionRequested: number;
-  amountOnHoldPaise: number;
+  amountsOnHold: MoneyTotal[];
   complete: boolean;
+}
+
+export interface MoneyTotal {
+  currency: string;
+  amount: number;
 }
 
 export interface DashboardSummary {
   totalInvoices: number;
   pending: number;
   byDecision: Record<Outcome, number>;
-  amountOnHoldPaise: number;
+  amountsOnHold: MoneyTotal[];
   fraudHolds: number;
   batches: number;
+  findings: Array<{ code: string; invoices: number; amounts: MoneyTotal[] }>;
+  vendorsAtRisk: Array<{ vendor: string; invoices: number; amounts: MoneyTotal[] }>;
 }
 
 export interface InvoicePage {
@@ -152,7 +159,8 @@ export interface ReviewQueueItem {
   fileName: string;
   invoiceNumber: string | null;
   vendorName: string | null;
-  totalPaise: number | null;
+  total: number | null;
+  currency: string | null;
   createdAt: string;
   reason: string | null;
   nextAction: string | null;

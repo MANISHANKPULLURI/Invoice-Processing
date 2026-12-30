@@ -6,7 +6,8 @@ export interface ReviewQueueItem {
   fileName: string;
   invoiceNumber: string | null;
   vendorName: string | null;
-  totalPaise: number | null;
+  total: number | null;
+  currency: string | null;
   createdAt: string;
   reason: string | null;
   nextAction: string | null;
@@ -33,7 +34,8 @@ export function buildReviewQueue(invoices: Invoice[]): ReviewQueueItem[] {
       fileName: invoice.fileName,
       invoiceNumber: invoice.fields?.invoiceNumber ?? null,
       vendorName: invoice.fields?.vendorName ?? null,
-      totalPaise: invoice.fields?.total ?? null,
+      total: invoice.fields?.total ?? null,
+      currency: invoice.fields?.currency ?? null,
       createdAt: invoice.createdAt,
       reason: invoice.reason,
       nextAction: invoice.nextAction,

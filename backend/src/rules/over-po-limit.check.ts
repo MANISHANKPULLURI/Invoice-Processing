@@ -1,11 +1,13 @@
-import { formatPaise } from '../utils/money';
+import { formatMoney } from '../utils/currency';
 import type { Check } from './check';
 import {
   approvedTotalForPo,
   computeTolerance,
+  currencyMismatchReason,
   failResult,
   getValidPurchaseOrder,
   passResult,
+  poCurrency,
   skipResult,
 } from './helpers';
 
@@ -24,8 +26,14 @@ export const overPoLimitCheck: Check = {
       return skipResult('OVER_PO_LIMIT', 'No invoice total to compare with the PO limit.');
     }
 
-    const tolerance = computeTolerance(order.totalPaise, settings);
-    const approved = approvedTotalForPo(context, order.poNumber);
+    const mismatch = currencyMismatchReason(fields, order);
+    if (mismatch !== null) {
+      return skipResult('OVER_PO_LIMIT', mismatch);
+    }
+    const currency = poCurrency(order);
+    const money = (minor: number): string => formatMoney(minor, currency);
+    const tolerance = computeTolerance(order.totalPaise, settings, currency);
+    const approved = approvedTotalForPo(context, order.poNumber, currency);
     const available = order.totalPaise + tolerance - approved;
 
     if (fields.total > available) {
@@ -33,16 +41,16 @@ export const overPoLimitCheck: Check = {
       return failResult({
         code: 'OVER_PO_LIMIT',
         severity: 'HOLD',
-        message: `${order.poNumber} total is ${formatPaise(order.totalPaise)}, approved so far is ${formatPaise(approved)}, tolerance is ${formatPaise(tolerance)}, so the available limit is ${formatPaise(available)}. This invoice is ${formatPaise(fields.total)}, which is ${formatPaise(excess)} over the limit.`,
-        invoiceValue: formatPaise(fields.total),
-        expectedValue: formatPaise(available),
+        message: `${order.poNumber} total is ${money(order.totalPaise)}, approved so far is ${money(approved)}, tolerance is ${money(tolerance)}, so the available limit is ${money(available)}. This invoice is ${money(fields.total)}, which is ${money(excess)} over the limit.`,
+        invoiceValue: money(fields.total),
+        expectedValue: money(available),
         nextAction:
           'The buyer amends the PO or disputes the excess with the vendor before payment.',
       });
     }
     return passResult(
       'OVER_PO_LIMIT',
-      `Invoice total ${formatPaise(fields.total)} is within the available PO limit of ${formatPaise(available)} on ${order.poNumber}.`,
+      `Invoice total ${money(fields.total)} is within the available PO limit of ${money(available)} on ${order.poNumber}.`,
     );
   },
 };

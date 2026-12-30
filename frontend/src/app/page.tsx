@@ -10,9 +10,9 @@ const FACTS = [
 ];
 
 const OUTCOMES = [
-  { label: 'Approve', text: 'Ready for payment' },
-  { label: 'Hold', text: 'A person must look' },
-  { label: 'Reject', text: 'Must not be paid' },
+  { label: 'Approve', dot: 'bg-emerald-600', text: 'Ready for payment' },
+  { label: 'Hold', dot: 'bg-amber-500', text: 'A person must look' },
+  { label: 'Reject', dot: 'bg-red-600', text: 'Must not be paid' },
 ];
 
 /**
@@ -58,7 +58,7 @@ export default function HomePage() {
                   className="flex flex-col items-start gap-2 rounded-xl border border-slate-200 bg-surface p-4"
                 >
                   <p className="flex items-center gap-2 text-sm leading-none font-semibold text-slate-900">
-                    <span aria-hidden="true" className="h-2 w-2 rounded-sm bg-accent-500" />
+                    <span aria-hidden="true" className={`h-2 w-2 rounded-sm ${outcome.dot}`} />
                     {outcome.label}
                   </p>
                   <p className="text-xs leading-snug text-slate-600">{outcome.text}</p>

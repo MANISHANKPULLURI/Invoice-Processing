@@ -1,4 +1,4 @@
-import { formatPaise } from '../lib/format';
+import { formatMoney } from '../lib/format';
 import { FIELD_LABELS, MONEY_KEYS } from '../lib/labels';
 import type { Invoice, InvoiceFields } from '../lib/types';
 
@@ -11,7 +11,7 @@ function displayValue(fields: InvoiceFields, key: string): string {
     return 'Not on the document';
   }
   if (MONEY_KEYS.has(key) && typeof value === 'number') {
-    return formatPaise(value);
+    return formatMoney(value, fields.currency);
   }
   return String(value);
 }
@@ -82,8 +82,8 @@ export function FieldsTable({ invoice }: { invoice: Invoice }) {
                 <tr key={`${item.description ?? 'item'}-${index}`}>
                   <td className="px-3 py-2">{item.description ?? '-'}</td>
                   <td className="px-3 py-2">{item.quantity ?? '-'}</td>
-                  <td className="px-3 py-2">{formatPaise(item.unitRate)}</td>
-                  <td className="px-3 py-2">{formatPaise(item.amount)}</td>
+                  <td className="px-3 py-2">{formatMoney(item.unitRate, fields.currency)}</td>
+                  <td className="px-3 py-2">{formatMoney(item.amount, fields.currency)}</td>
                 </tr>
               ))}
             </tbody>

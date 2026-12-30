@@ -16,7 +16,7 @@ const finished = {
   held: 3,
   rejected: 1,
   correctionRequested: 0,
-  amountOnHoldPaise: 15930000,
+  amountsOnHold: [{ currency: 'INR', amount: 15930000 }],
   complete: true,
 };
 

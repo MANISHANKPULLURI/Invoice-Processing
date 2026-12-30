@@ -1,7 +1,14 @@
-import { formatPaise } from '../utils/money';
+import { formatMoney } from '../utils/currency';
 import { normalizeItemName } from '../utils/normalize';
 import type { Check } from './check';
-import { failResult, getValidPurchaseOrder, passResult, skipResult } from './helpers';
+import {
+  currencyMismatchReason,
+  failResult,
+  getValidPurchaseOrder,
+  passResult,
+  poCurrency,
+  skipResult,
+} from './helpers';
 
 interface ItemProblem {
   text: string;
@@ -25,6 +32,11 @@ export const itemMismatchCheck: Check = {
     if (context.fields.lineItems.length === 0) {
       return skipResult('ITEM_MISMATCH', 'The invoice has no line items to compare with the PO.');
     }
+    const mismatch = currencyMismatchReason(context.fields, order);
+    if (mismatch !== null) {
+      return skipResult('ITEM_MISMATCH', mismatch);
+    }
+    const money = (minor: number): string => formatMoney(minor, poCurrency(order));
 
     const poItems = new Map(order.items.map((item) => [normalizeItemName(item.description), item]));
     const quantityByItem = new Map<string, number>();
@@ -62,13 +74,13 @@ export const itemMismatchCheck: Check = {
         problems.push({
           text: `Unit rate for ${poItem.description} is missing.`,
           invoiceValue: 'Not stated',
-          expectedValue: formatPaise(poItem.unitRatePaise),
+          expectedValue: money(poItem.unitRatePaise),
         });
       } else if (line.unitRate > poItem.unitRatePaise) {
         problems.push({
-          text: `Unit rate ${formatPaise(line.unitRate)} for ${poItem.description} is above the PO rate ${formatPaise(poItem.unitRatePaise)}.`,
-          invoiceValue: formatPaise(line.unitRate),
-          expectedValue: formatPaise(poItem.unitRatePaise),
+          text: `Unit rate ${money(line.unitRate)} for ${poItem.description} is above the PO rate ${money(poItem.unitRatePaise)}.`,
+          invoiceValue: money(line.unitRate),
+          expectedValue: money(poItem.unitRatePaise),
         });
       }
     }

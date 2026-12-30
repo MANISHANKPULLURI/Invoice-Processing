@@ -122,10 +122,23 @@ describe('FieldsTable', () => {
 describe('EmailDraftBox', () => {
   afterEach(cleanup);
 
+  test('marks an internal note so it is not sent to the vendor', () => {
+    render(
+      <EmailDraftBox draft={{ to: null, subject: 'Verify', body: 'Call', audience: 'INTERNAL' }} />,
+    );
+
+    expect(screen.getByText(/Internal note/)).toBeTruthy();
+  });
+
   test('shows the vendor email on file as the recipient', () => {
     render(
       <EmailDraftBox
-        draft={{ to: 'ap@kaveri.example', subject: 'Invoice KAV-1 is on hold', body: 'Hello' }}
+        draft={{
+          to: 'ap@kaveri.example',
+          subject: 'Invoice KAV-1 is on hold',
+          body: 'Hello',
+          audience: 'VENDOR',
+        }}
       />,
     );
 
@@ -134,7 +147,11 @@ describe('EmailDraftBox', () => {
   });
 
   test('shows no recipient line when the vendor is unknown', () => {
-    render(<EmailDraftBox draft={{ to: null, subject: 'Subject line', body: 'Hello' }} />);
+    render(
+      <EmailDraftBox
+        draft={{ to: null, subject: 'Subject line', body: 'Hello', audience: 'VENDOR' }}
+      />,
+    );
 
     expect(screen.queryByText(/To:/)).toBeNull();
   });

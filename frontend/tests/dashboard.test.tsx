@@ -55,9 +55,25 @@ const summary = {
   totalInvoices: 20,
   pending: 2,
   byDecision: { APPROVE: 4, HOLD: 13, REJECT: 3, CORRECTION_REQUESTED: 0 },
-  amountOnHoldPaise: 22543900,
+  amountsOnHold: [{ currency: 'INR', amount: 22543900 }],
   fraudHolds: 2,
   batches: 3,
+  findings: [
+    { code: 'OVER_PO_LIMIT', invoices: 6, amounts: [{ currency: 'INR', amount: 9000000 }] },
+    { code: 'BANK_MISMATCH', invoices: 2, amounts: [{ currency: 'INR', amount: 1650000 }] },
+  ],
+  vendorsAtRisk: [
+    {
+      vendor: 'Deccan Facility Care',
+      invoices: 4,
+      amounts: [{ currency: 'INR', amount: 7000000 }],
+    },
+    {
+      vendor: 'Sahyadri Industrial Tools',
+      invoices: 2,
+      amounts: [{ currency: 'INR', amount: 1650000 }],
+    },
+  ],
 };
 
 /**
@@ -202,7 +218,7 @@ const runOne = {
   approved: 1,
   held: 2,
   rejected: 1,
-  amountOnHoldPaise: 590000,
+  amountsOnHold: [{ currency: 'INR', amount: 590000 }],
   complete: true,
 };
 
@@ -214,9 +230,13 @@ describe('Dashboard run selection', () => {
       totalInvoices: 4,
       pending: 0,
       byDecision: { APPROVE: 1, HOLD: 2, REJECT: 1, CORRECTION_REQUESTED: 0 },
-      amountOnHoldPaise: 590000,
+      amountsOnHold: [{ currency: 'INR', amount: 590000 }],
       fraudHolds: 0,
       batches: 1,
+      findings: [
+        { code: 'DUPLICATE', invoices: 1, amounts: [{ currency: 'INR', amount: 590000 }] },
+      ],
+      vendorsAtRisk: [],
     };
     fetchState.invoices = [];
     fetchState.invoiceUrls = [];
@@ -293,5 +313,70 @@ describe('Dashboard selection is cleared by a click on plain space', () => {
     fireEvent.click(screen.getByRole('heading', { level: 1, name: 'Dashboard' }));
 
     await waitFor(() => expect(screen.queryByText(/Showing figures for the run/)).toBeNull());
+  });
+});
+
+describe('Dashboard with rupee and dollar invoices together', () => {
+  beforeEach(() => {
+    fetchState.runs = [];
+    fetchState.dashboard = {
+      ...summary,
+      amountsOnHold: [
+        { currency: 'INR', amount: 15930000 },
+        { currency: 'USD', amount: 240000 },
+      ],
+    };
+    fetchState.invoices = [];
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  test('shows each currency separately on the on-hold tile, never one summed number', async () => {
+    render(<RunsPage />);
+
+    const totals = await screen.findByRole('region', { name: 'Totals' });
+    await waitFor(() =>
+      expect(within(totals).getByText('\u20B91,59,300.00 + $2,400.00')).toBeTruthy(),
+    );
+  });
+});
+
+describe('Dashboard findings', () => {
+  beforeEach(() => {
+    fetchState.runs = [];
+    fetchState.dashboard = summary;
+    fetchState.runDashboard = summary;
+    fetchState.invoices = [];
+    fetchState.dashboardUrls = [];
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  test('ranks the rules that held the most invoices with the money behind them, and the vendors', async () => {
+    render(<RunsPage />);
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'Findings' }));
+
+    const rules = await screen.findByRole('region', { name: 'Findings by rule' });
+    expect(within(rules).getByText('OVER_PO_LIMIT')).toBeTruthy();
+    expect(within(rules).getByText('6 invoices')).toBeTruthy();
+    expect(within(rules).getByText('\u20B990,000.00')).toBeTruthy();
+    expect(within(rules).getByText('2 invoices')).toBeTruthy();
+    const vendors = screen.getByRole('region', { name: 'Vendors at risk' });
+    expect(within(vendors).getByText('Deccan Facility Care')).toBeTruthy();
+    expect(within(vendors).getByText('4 invoices')).toBeTruthy();
+  });
+
+  test('says so when nothing is held or rejected', async () => {
+    fetchState.dashboard = { ...summary, findings: [], vendorsAtRisk: [] };
+    render(<RunsPage />);
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'Findings' }));
+
+    expect(await screen.findByText('No findings')).toBeTruthy();
   });
 });

@@ -1,0 +1,50 @@
+{
+  "fileName": "10-foreign-usd-invoice.pdf",
+  "sha256": "86989ffd5b8afa76d9db02abe654c020e05f41dd83cfc3361a711c0e0963d651",
+  "hasTextLayer": true,
+  "fields": {
+    "documentType": "TAX_INVOICE",
+    "vendorName": "Northwind Labs Inc",
+    "gstin": null,
+    "invoiceNumber": "NW-2026-014",
+    "invoiceDate": "2026-12-15",
+    "poNumber": "PO-9001",
+    "lineItems": [
+      {
+        "description": "Annual platform licence",
+        "quantity": 1,
+        "unitRate": 450000,
+        "amount": 450000
+      },
+      {
+        "description": "Premium support (months)",
+        "quantity": 12,
+        "unitRate": 15000,
+        "amount": 180000
+      }
+    ],
+    "subtotal": 630000,
+    "delivery": null,
+    "packing": null,
+    "otherCharges": null,
+    "discount": null,
+    "tax": 0,
+    "total": 630000,
+    "currency": "USD",
+    "bankAccount": "GB29NWBK60161331926819",
+    "ifsc": "NWBKGB2L"
+  },
+  "evidence": {
+    "documentType": "TAX INVOICE",
+    "vendorName": "Northwind Labs Inc",
+    "invoiceNumber": "NW-2026-014",
+    "invoiceDate": "15 December 2026",
+    "poNumber": "PO-9001",
+    "subtotal": "$6,300.00",
+    "tax": "$0.00",
+    "total": "$6,300.00",
+    "currency": "Total due (USD): $6,300.00",
+    "bankAccount": "IBAN: GB29 NWBK 6016 1331 9268 19",
+    "ifsc": "SWIFT / BIC: NWBKGB2L"
+  }
+}

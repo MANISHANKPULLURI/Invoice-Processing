@@ -165,8 +165,18 @@ describe('currency cleaning', () => {
     expect(currencyOf('EUR')).toBe('EUR');
   });
 
-  test('leaves a missing currency empty', () => {
-    expect(currencyOf(null)).toBeNull();
-    expect(currencyOf('  ')).toBeNull();
+  test('leaves a missing currency empty when no amount names one', () => {
+    const plain = { ...rawFields, subtotal: '50,000.00', total: '59,000.00' };
+
+    expect(cleanExtraction({ ...plain, currency: null }, {}).fields.currency).toBeNull();
+    expect(cleanExtraction({ ...plain, currency: '  ' }, {}).fields.currency).toBeNull();
+  });
+
+  test('reads the currency from the symbol in the total when the field is empty', () => {
+    const dollars = { ...rawFields, currency: null, subtotal: '$1,000.00', total: '$1,180.50' };
+    const result = cleanExtraction(dollars, {}).fields;
+
+    expect(result.currency).toBe('USD');
+    expect(result.total).toBe(118050);
   });
 });

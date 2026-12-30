@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useReviewQueue } from '../hooks/useReviewQueue';
-import { formatPaise } from '../lib/format';
+import { formatMoney } from '../lib/format';
 import type { ReviewQueue } from '../lib/types';
 import { Icon } from './Icon';
 import { ErrorBox, Loading } from './StatusMessage';
@@ -74,7 +74,7 @@ export function ReviewQueueList({ batchId }: { batchId: string | null }) {
                 </p>
               </div>
               <p className="tabular text-right text-sm font-medium text-slate-800">
-                {item.totalPaise !== null ? formatPaise(item.totalPaise) : '-'}
+                {item.total !== null ? formatMoney(item.total, item.currency) : '-'}
               </p>
             </Link>
           </li>

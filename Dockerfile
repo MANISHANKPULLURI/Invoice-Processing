@@ -29,6 +29,8 @@ COPY backend/package.json ./
 COPY backend/src ./src
 COPY backend/data ./data
 COPY backend/samples ./samples
+ENV BUN_RUNTIME_TRANSPILER_CACHE_PATH=/app/bun-cache
+RUN bun -e "const pdf = await import('./src/services/pdf'); for (const name of ['01-clean', '02-scan-no-number']) { await pdf.readPdf(Buffer.from(await Bun.file('samples/' + name + '.pdf').arrayBuffer())); } process.exit(0);"
 WORKDIR /app/web
 COPY --from=web /app/.next/standalone ./
 COPY --from=web /app/.next/static ./.next/static

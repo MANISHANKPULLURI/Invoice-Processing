@@ -1,9 +1,16 @@
 import type { InvoiceFields } from '../schemas/invoice.schema';
 import type { PurchaseOrder, Vendor } from '../schemas/procurement.schema';
-import { formatPaise } from '../utils/money';
+import { formatMoney } from '../utils/currency';
 import { normalizeText } from '../utils/normalize';
 import type { Check, CheckContext } from './check';
-import { failResult, findApprovedVendor, findPurchaseOrder, passResult } from './helpers';
+import {
+  currencyOf,
+  failResult,
+  findApprovedVendor,
+  findPurchaseOrder,
+  passResult,
+  poCurrency,
+} from './helpers';
 
 /**
  * Suggests the most likely PO for the invoice vendor when the PO number is missing.
@@ -25,9 +32,9 @@ function suggestLikelyPo(
   const candidates = purchaseOrders.filter((order) => order.vendorId === vendor.id);
   const scored = candidates.map((order) => {
     const itemMatch = order.items.some((item) => descriptions.has(normalizeText(item.description)));
-    const coversTotal = fields.total !== null && order.totalPaise >= fields.total;
-    const gap =
-      fields.total !== null ? Math.abs(order.totalPaise - fields.total) : order.totalPaise;
+    const comparable = poCurrency(order) === currencyOf(fields) && fields.total !== null;
+    const coversTotal = comparable && order.totalPaise >= (fields.total ?? 0);
+    const gap = comparable ? Math.abs(order.totalPaise - (fields.total ?? 0)) : order.totalPaise;
     return { order, score: (itemMatch ? 2 : 0) + (coversTotal ? 1 : 0), gap };
   });
   scored.sort(
@@ -66,7 +73,7 @@ export const poInvalidCheck: Check = {
         return failResult({
           code: 'PO_INVALID',
           severity: 'HOLD',
-          message: `PO number is missing. Likely PO: ${suggestion.poNumber} (${vendor?.name ?? 'same vendor'}, ${formatPaise(suggestion.totalPaise)}).`,
+          message: `PO number is missing. Likely PO: ${suggestion.poNumber} (${vendor?.name ?? 'same vendor'}, ${formatMoney(suggestion.totalPaise, poCurrency(suggestion))}).`,
           invoiceValue: 'PO not stated',
           expectedValue: suggestion.poNumber,
           nextAction: `Confirm with the buyer whether ${suggestion.poNumber} is the correct PO before paying.`,

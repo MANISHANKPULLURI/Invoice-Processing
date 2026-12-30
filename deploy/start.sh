@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-redis-server --bind 127.0.0.1 --maxmemory 200mb --maxmemory-policy noeviction --save "" --appendonly no &
+redis-server --bind 127.0.0.1 --maxmemory 256mb --maxmemory-policy noeviction --save "" --appendonly no &
 REDIS_PID=$!
 
 until redis-cli -h 127.0.0.1 ping >/dev/null 2>&1; do

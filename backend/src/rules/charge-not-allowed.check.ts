@@ -1,6 +1,5 @@
-import { formatPaise } from '../utils/money';
 import type { Check } from './check';
-import { failResult, getValidPurchaseOrder, passResult, skipResult } from './helpers';
+import { failResult, getValidPurchaseOrder, moneyFor, passResult, skipResult } from './helpers';
 
 export const chargeNotAllowedCheck: Check = {
   code: 'CHARGE_NOT_ALLOWED',
@@ -27,7 +26,7 @@ export const chargeNotAllowedCheck: Check = {
     );
 
     if (charged.length > 0) {
-      const shown = charged.map(([label, amount]) => `${label} ${formatPaise(amount)}`);
+      const shown = charged.map(([label, amount]) => `${label} ${moneyFor(fields)(amount)}`);
       return failResult({
         code: 'CHARGE_NOT_ALLOWED',
         severity: 'HOLD',

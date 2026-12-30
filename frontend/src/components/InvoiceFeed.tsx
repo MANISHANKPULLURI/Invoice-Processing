@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useDebounced } from '../hooks/useDebounced';
 import { useEndOfList } from '../hooks/useEndOfList';
 import { useInvoiceFeed } from '../hooks/useInvoiceFeed';
-import { formatPaise, formatTime } from '../lib/format';
+import { formatMoney, formatTime } from '../lib/format';
 import type { Invoice } from '../lib/types';
 import { DecisionBadge } from './DecisionBadge';
 import { Icon } from './Icon';
@@ -39,7 +39,9 @@ function FeedRow({ invoice }: { invoice: Invoice }) {
           </p>
         </div>
         <p className="tabular hidden text-right text-sm text-slate-700 sm:block">
-          {invoice.fields?.total != null ? formatPaise(invoice.fields.total) : '-'}
+          {invoice.fields?.total != null
+            ? formatMoney(invoice.fields.total, invoice.fields.currency)
+            : '-'}
         </p>
         <div className="flex justify-end">
           <DecisionBadge decision={invoice.decision} />

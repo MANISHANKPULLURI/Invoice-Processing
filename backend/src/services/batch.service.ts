@@ -1,3 +1,4 @@
+import { MoneyTally, type MoneyTotal } from '../utils/money-totals';
 import { randomUUID } from 'node:crypto';
 import { env } from '../config/env';
 import type { AppContext } from '../interfaces/app-context';
@@ -9,8 +10,8 @@ import { appendAudit } from './invoice-log';
 import { SEED_HISTORY_BATCH_ID, seedDemoData } from '../repositories/seed';
 
 export const MAX_UPLOAD_FILES = 50;
-export const MAX_PDF_BYTES = 500 * 1024;
-export const MAX_BATCH_BYTES = 10 * 1024 * 1024;
+export const MAX_PDF_BYTES = 10 * 1024 * 1024;
+export const MAX_BATCH_BYTES = 50 * 1024 * 1024;
 
 export interface UploadedFile {
   originalname: string;
@@ -41,14 +42,14 @@ export function validateUploadedFiles(files: UploadedFile[]): void {
   }
   const totalBytes = files.reduce((sum, file) => sum + file.buffer.length, 0);
   if (totalBytes > MAX_BATCH_BYTES) {
-    throw new HttpError(413, 'The batch is larger than 10 MB. Split it into smaller batches.');
+    throw new HttpError(413, 'The batch is larger than 50 MB. Split it into smaller batches.');
   }
   for (const file of files) {
     if (file.buffer.length === 0) {
       throw new HttpError(400, `${file.originalname} is empty.`);
     }
     if (file.buffer.length > MAX_PDF_BYTES) {
-      throw new HttpError(413, `${file.originalname} is larger than 500 KB.`);
+      throw new HttpError(413, `${file.originalname} is larger than 10 MB.`);
     }
     const magic = file.buffer.subarray(0, 5).toString('latin1');
     if (file.mimetype !== 'application/pdf' || magic !== '%PDF-') {
@@ -191,7 +192,7 @@ export interface BatchSummary {
   held: number;
   rejected: number;
   correctionRequested: number;
-  amountOnHoldPaise: number;
+  amountsOnHold: MoneyTotal[];
   complete: boolean;
 }
 
@@ -202,9 +203,10 @@ function summarizeBatch(batch: Batch, invoices: Invoice[]): BatchSummary {
   const count = (decision: Invoice['decision']): number =>
     invoices.filter((invoice) => invoice.decision === decision).length;
   const decided = invoices.filter((invoice) => invoice.status === 'DECIDED').length;
-  const amountOnHoldPaise = invoices
-    .filter((invoice) => invoice.decision === 'HOLD')
-    .reduce((sum, invoice) => sum + (invoice.fields?.total ?? 0), 0);
+  const onHold = new MoneyTally();
+  for (const invoice of invoices.filter((item) => item.decision === 'HOLD')) {
+    onHold.add(invoice.fields?.currency ?? null, invoice.fields?.total ?? 0);
+  }
   return {
     id: batch.id,
     submitterName: batch.submitterName,
@@ -217,7 +219,7 @@ function summarizeBatch(batch: Batch, invoices: Invoice[]): BatchSummary {
     held: count('HOLD'),
     rejected: count('REJECT'),
     correctionRequested: count('CORRECTION_REQUESTED'),
-    amountOnHoldPaise,
+    amountsOnHold: onHold.totals(),
     complete: decided === batch.invoiceIds.length,
   };
 }

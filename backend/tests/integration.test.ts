@@ -720,7 +720,8 @@ describe('batch pipeline', () => {
             fileName: z.string(),
             fraud: z.boolean(),
             failedCodes: z.array(z.string()),
-            totalPaise: z.number().nullable(),
+            total: z.number().nullable(),
+            currency: z.string().nullable(),
           }),
         ),
         total: z.number(),
@@ -733,6 +734,86 @@ describe('batch pipeline', () => {
     expect(body.items[1]).toMatchObject({ fraud: false, failedCodes: ['MISSING_FIELD'] });
     expect(body.total).toBe(2);
     expect(body.fraud).toBe(1);
+  });
+
+  test('a run mixing rupee, dollar and euro invoices keeps every currency apart in totals and report', async () => {
+    const rupee = harness.extractor.register(
+      'MIX-INR',
+      nimbusFields({ invoiceNumber: 'NOS-MIX-1', invoiceDate: '2026-12-12' }),
+    );
+    const dollar = harness.extractor.register(
+      'MIX-USD',
+      nimbusFields({
+        vendorName: 'Northwind Labs Inc',
+        gstin: null,
+        invoiceNumber: 'NW-MIX-1',
+        poNumber: null,
+        lineItems: [],
+        subtotal: 630000,
+        tax: 0,
+        total: 630000,
+        currency: 'USD',
+        bankAccount: 'GB29NWBK60161331926819',
+        ifsc: 'NWBKGB2L',
+      }),
+    );
+    const euroReceipt = harness.extractor.register(
+      'MIX-EUR',
+      nimbusFields({
+        documentType: 'RECEIPT',
+        vendorName: 'Fabrikam GmbH',
+        gstin: null,
+        invoiceNumber: 'R-MIX-1',
+        poNumber: null,
+        lineItems: [],
+        subtotal: 100000,
+        tax: 19000,
+        total: 119000,
+        currency: 'EUR',
+        bankAccount: null,
+        ifsc: null,
+      }),
+    );
+    const batchId = await uploadBatch(harness.app, [
+      { fileName: 'rupee.pdf', buffer: rupee },
+      { fileName: 'dollar.pdf', buffer: dollar },
+      { fileName: 'euro-receipt.pdf', buffer: euroReceipt },
+    ]);
+    const detail = await waitForBatch(harness.app, batchId, 3);
+
+    expect(invoiceByFile(detail, 'rupee.pdf').decision).toBe('APPROVE');
+    const usd = invoiceByFile(detail, 'dollar.pdf');
+    expect(usd.decision).toBe('HOLD');
+    expect(usd.checks.find((check) => check.code === 'OVER_PO_LIMIT')?.status).toBe('SKIPPED');
+    expect(usd.reason).not.toContain('\u20B9');
+    expect(invoiceByFile(detail, 'euro-receipt.pdf').decision).toBe('REJECT');
+
+    const dashboard = await request(harness.app).get(`/api/dashboard?batchId=${batchId}`);
+    expect(dashboard.body).toMatchObject({
+      totalInvoices: 3,
+      amountsOnHold: [{ currency: 'USD', amount: 630000 }],
+    });
+
+    const runs = await request(harness.app).get('/api/batches');
+    expect(
+      (runs.body as { items: Array<{ amountsOnHold: unknown }> }).items[0]?.amountsOnHold,
+    ).toEqual([{ currency: 'USD', amount: 630000 }]);
+
+    const reportResponse = await request(harness.app)
+      .get(`/api/batches/${batchId}/report`)
+      .buffer(true)
+      .parse((res, callback) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (chunk: Buffer) => chunks.push(chunk));
+        res.on('end', () => callback(null, Buffer.concat(chunks)));
+      });
+    const text = (await readPdf(Buffer.from(reportResponse.body as Buffer))).text;
+    expect(text).toContain('$6,300.00');
+    expect(text).toContain('EUR 1,190.00');
+    expect(text).toContain('Rs 29,500.00');
+    expect(text).not.toContain('$29,500.00');
+    expect(text).not.toContain('Rs 6,300.00');
+    expect(text).toContain('Rs 29,500.00 + EUR 1,190.00 + $6,300.00');
   });
 
   test('the PDF report summarises a run and details held and rejected invoices', async () => {
@@ -771,15 +852,24 @@ describe('batch pipeline', () => {
     expect(response.headers['content-type']).toContain('application/pdf');
     expect(response.headers['content-disposition']).toContain('batch-report-');
 
+    const dashboard = await request(harness.app).get(`/api/dashboard?batchId=${batchId}`);
+    const codes = (dashboard.body as { findings: Array<{ code: string }> }).findings.map(
+      (item) => item.code,
+    );
+    expect(codes).toContain('BANK_MISMATCH');
+    expect(codes).toContain('DUPLICATE');
+
     const reading = await readPdf(Buffer.from(response.body as Buffer));
     expect(reading.hasTextLayer).toBe(true);
     for (const expected of [
       'Invoice batch report',
       '1. Run details',
       '2. Summary',
-      '3. Vendor records',
-      '4. Invoice register',
-      '5. Invoice details',
+      '3. Findings and amount at risk',
+      '4. Vendor records',
+      '5. Invoice register',
+      '6. Invoice details',
+      'Amount at risk',
       'Zamp AI',
       'Approved vendor on file',
       'Correction requested',
@@ -905,7 +995,7 @@ describe('API', () => {
 
     const tooLarge = Buffer.concat([
       Buffer.from('%PDF-1.4\n', 'latin1'),
-      Buffer.alloc(500 * 1024 + 10, 32),
+      Buffer.alloc(10 * 1024 * 1024 + 10, 32),
     ]);
     const largeResponse = await request(harness.app)
       .post('/api/batches')
@@ -913,7 +1003,7 @@ describe('API', () => {
       .field('submitterEmail', 'asha@company.example')
       .attach('files', tooLarge, { filename: 'big.pdf', contentType: 'application/pdf' });
     expect(largeResponse.status).toBe(413);
-    expect(errorMessage(largeResponse)).toContain('500 KB');
+    expect(errorMessage(largeResponse)).toContain('10 MB');
 
     let many = request(harness.app)
       .post('/api/batches')
@@ -989,7 +1079,7 @@ describe('API', () => {
             approved: z.number(),
             held: z.number(),
             rejected: z.number(),
-            amountOnHoldPaise: z.number(),
+            amountsOnHold: z.array(z.object({ currency: z.string(), amount: z.number() })),
             complete: z.boolean(),
           }),
         ),
@@ -1003,10 +1093,10 @@ describe('API', () => {
       approved: 0,
       held: 1,
       rejected: 0,
-      amountOnHoldPaise: 2360000,
+      amountsOnHold: [{ currency: 'INR', amount: 2360000 }],
       complete: true,
     });
-    expect(body.items[1]).toMatchObject({ approved: 1, held: 0, amountOnHoldPaise: 0 });
+    expect(body.items[1]).toMatchObject({ approved: 1, held: 0, amountsOnHold: [] });
   });
 
   test('batch status, invoice list, PDF download and dashboard summary work', async () => {
@@ -1064,7 +1154,7 @@ describe('API', () => {
       totalInvoices: 1,
       pending: 0,
       byDecision: { APPROVE: 0, HOLD: 1, REJECT: 0, CORRECTION_REQUESTED: 0 },
-      amountOnHoldPaise: 2360000,
+      amountsOnHold: [{ currency: 'INR', amount: 2360000 }],
       fraudHolds: 1,
       batches: 1,
     });
@@ -1220,7 +1310,7 @@ describe('API', () => {
     const body = z
       .object({ items: z.array(z.object({ fileName: z.string(), sizeBytes: z.number() })) })
       .parse(list.body);
-    expect(body.items).toHaveLength(9);
+    expect(body.items).toHaveLength(11);
     expect(body.items[0]?.fileName).toBe('01-clean.pdf');
 
     const missing = await request(harness.app).get('/api/samples/..%2Fpackage.json');

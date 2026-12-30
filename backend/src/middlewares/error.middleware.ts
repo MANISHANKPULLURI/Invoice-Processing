@@ -17,7 +17,7 @@ function isRedisFullError(error: unknown): boolean {
  */
 function multerMessage(error: multer.MulterError): { status: number; message: string } {
   if (error.code === 'LIMIT_FILE_SIZE') {
-    return { status: 413, message: 'Each PDF must be 500 KB or smaller.' };
+    return { status: 413, message: 'Each PDF must be 10 MB or smaller.' };
   }
   if (error.code === 'LIMIT_FILE_COUNT') {
     return { status: 400, message: 'Upload between 1 and 50 PDF files.' };

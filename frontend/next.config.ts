@@ -6,6 +6,9 @@ const apiTarget = process.env.API_INTERNAL_URL ?? 'http://localhost:4000';
 const nextConfig: NextConfig = {
   output: 'standalone',
   devIndicators: false,
+  experimental: {
+    proxyClientMaxBodySize: '60mb',
+  },
   turbopack: {
     root: path.resolve(import.meta.dirname),
   },

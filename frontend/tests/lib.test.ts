@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { buildEmailDraft } from '../src/lib/email';
-import { formatPaise } from '../src/lib/format';
+import { formatMoney, formatPaise, totalsLines } from '../src/lib/format';
 import type { Invoice } from '../src/lib/types';
 
 /**
@@ -69,6 +69,36 @@ describe('formatPaise', () => {
   });
 });
 
+describe('formatMoney', () => {
+  test('writes each currency with its own symbol, grouping and precision', () => {
+    expect(formatMoney(11800000, 'INR')).toBe('\u20B91,18,000.00');
+    expect(formatMoney(11800000, null)).toBe('\u20B91,18,000.00');
+    expect(formatMoney(11800000, 'USD')).toBe('$118,000.00');
+    expect(formatMoney(123456, 'EUR')).toBe('\u20AC1,234.56');
+    expect(formatMoney(123456, 'GBP')).toBe('\u00A31,234.56');
+    expect(formatMoney(1234567, 'JPY')).toBe('\u00A51,234,567');
+    expect(formatMoney(12345, 'KWD')).toBe('KWD 12.345');
+    expect(formatMoney(-5, 'USD')).toBe('-$0.05');
+    expect(formatMoney(100, 'XYZ')).toBe('XYZ 1.00');
+  });
+
+  test('handles missing and invalid amounts', () => {
+    expect(formatMoney(null, 'USD')).toBe('Not stated');
+    expect(formatMoney(10.5, 'USD')).toBe('Invalid amount');
+  });
+
+  test('lists totals one currency per line and never adds different currencies together', () => {
+    expect(
+      totalsLines([
+        { currency: 'INR', amount: 15930000 },
+        { currency: 'USD', amount: 240000 },
+      ]),
+    ).toEqual(['\u20B91,59,300.00', '$2,400.00']);
+    expect(totalsLines([{ currency: 'INR', amount: 0 }])).toEqual(['-']);
+    expect(totalsLines([])).toEqual(['-']);
+  });
+});
+
 describe('buildEmailDraft', () => {
   test('addresses the vendor email on file when it is known', () => {
     const draft = buildEmailDraft(
@@ -89,19 +119,27 @@ describe('buildEmailDraft', () => {
     expect(buildEmailDraft(heldInvoice())?.to).toBeNull();
   });
 
-  test('lists the failed checks for a held invoice', () => {
+  test('explains a missing field in plain words and asks for exactly that', () => {
     const draft = buildEmailDraft(heldInvoice());
 
-    expect(draft?.subject).toBe('Invoice scan.pdf is on hold');
-    expect(draft?.body).toContain('- Missing required information: invoice number.');
+    expect(draft?.audience).toBe('VENDOR');
+    expect(draft?.subject).toBe('Invoice scan.pdf is on hold: details missing');
+    expect(draft?.body).toContain('1. The invoice does not show: invoice number.');
+    expect(draft?.body).toContain('- A corrected invoice that includes invoice number.');
+    expect(draft?.body).toContain('Please quote our reference inv-1');
   });
 
   test('returns nothing for an approved invoice', () => {
     expect(buildEmailDraft(heldInvoice({ decision: 'APPROVE', checks: [] }))).toBeNull();
   });
 
-  test('warns about bank details for a fraud finding', () => {
+  test('sends a bank change to the team, never to the vendor, with a call checklist', () => {
     const invoice = heldInvoice({
+      vendorContact: {
+        name: 'Sahyadri Tools',
+        email: 'ap@sahyadri.example',
+        phone: '+91 90000 00005',
+      },
       checks: [
         {
           code: 'BANK_MISMATCH',
@@ -115,6 +153,109 @@ describe('buildEmailDraft', () => {
       ],
     });
 
-    expect(buildEmailDraft(invoice)?.body).toContain('will not change payment details');
+    const draft = buildEmailDraft(invoice);
+
+    expect(draft?.audience).toBe('INTERNAL');
+    expect(draft?.to).toBeNull();
+    expect(draft?.subject).toContain('Verify bank details before paying Sahyadri Tools');
+    expect(draft?.body).toContain('On the invoice: Account 999999999999');
+    expect(draft?.body).toContain('On file: Account 100000000005');
+    expect(draft?.body).toContain('Call Sahyadri Tools on +91 90000 00005');
+    expect(draft?.body).toContain('Do not use a number or email printed on the invoice');
+  });
+
+  test('says an earlier invoice was approved without internal record numbers', () => {
+    const draft = buildEmailDraft(
+      heldInvoice({
+        decision: 'REJECT',
+        fields: {
+          invoiceNumber: 'INV/45',
+          invoiceDate: '2026-12-05',
+          total: 3540000,
+          poNumber: 'PO-1003',
+        } as Invoice['fields'],
+        checks: [
+          {
+            code: 'DUPLICATE',
+            status: 'FAIL',
+            severity: 'REJECT',
+            message: 'Invoice number INV/45 (normalised INV45) matches approved invoice INV-0045.',
+            invoiceValue: 'INV/45 (normalised INV45)',
+            expectedValue:
+              'INV-0045 (normalised INV45) on record 6ad0fd6c-e25d-47e9-ab85-5a6ef491cfe0',
+            nextAction: 'Do not pay.',
+          },
+        ],
+      }),
+    );
+
+    expect(draft?.subject).toBe('Invoice INV/45 cannot be paid');
+    expect(draft?.body).toContain(
+      'Thank you for invoice INV/45, dated 2026-12-05, against PO-1003, for \u20B935,400.00.',
+    );
+    expect(draft?.body).toContain('which has been approved (INV-0045)');
+    expect(draft?.body).not.toContain('6ad0fd6c');
+    expect(draft?.body).not.toContain('normalised');
+  });
+
+  test('writes amounts of a foreign invoice in its own currency', () => {
+    const draft = buildEmailDraft(
+      heldInvoice({
+        fields: {
+          invoiceNumber: 'NW-77',
+          invoiceDate: '2026-12-10',
+          total: 1000001,
+          poNumber: 'PO-2001',
+          currency: 'USD',
+        } as Invoice['fields'],
+        checks: [
+          {
+            code: 'OVER_PO_LIMIT',
+            status: 'FAIL',
+            severity: 'HOLD',
+            message: 'over',
+            invoiceValue: '$10,000.01',
+            expectedValue: '$10,000.00',
+            nextAction: 'Amend the PO.',
+          },
+        ],
+      }),
+    );
+
+    expect(draft?.body).toContain('for $10,000.01.');
+    expect(draft?.body).toContain('The balance available is $10,000.00.');
+    expect(draft?.body).not.toContain('\u20B9');
+  });
+
+  test('numbers several problems and counts the extra ones in the subject', () => {
+    const draft = buildEmailDraft(
+      heldInvoice({
+        checks: [
+          {
+            code: 'OVER_PO_LIMIT',
+            status: 'FAIL',
+            severity: 'HOLD',
+            message: 'PO-1004 is over.',
+            invoiceValue: '\u20B953,100.00',
+            expectedValue: '\u20B936,400.00',
+            nextAction: 'Amend the PO.',
+          },
+          {
+            code: 'ARITHMETIC',
+            status: 'FAIL',
+            severity: 'HOLD',
+            message: 'Items do not match the subtotal.',
+            invoiceValue: 'a',
+            expectedValue: 'b',
+            nextAction: 'Fix it.',
+          },
+        ],
+      }),
+    );
+
+    expect(draft?.subject).toBe('Invoice scan.pdf is on hold: above the PO balance and 1 more');
+    expect(draft?.body).toContain('1. ');
+    expect(draft?.body).toContain('2. The amounts on the invoice do not add up.');
+    expect(draft?.body).toContain('The balance available is \u20B936,400.00');
   });
 });

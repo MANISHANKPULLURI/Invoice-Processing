@@ -3,15 +3,24 @@ import type { AppContext } from '../interfaces/app-context';
 import { SEED_HISTORY_BATCH_ID } from '../repositories/seed';
 import type { Outcome } from '../schemas/decision.schema';
 import { dashboardQuerySchema } from '../schemas/request.schema';
+import {
+  summariseFindings,
+  summariseVendorsAtRisk,
+  type FindingSummary,
+  type VendorRisk,
+} from '../services/insights.service';
+import { MoneyTally, type MoneyTotal } from '../utils/money-totals';
 import { parseInput } from '../utils/validate';
 
 export interface DashboardSummary {
   totalInvoices: number;
   pending: number;
   byDecision: Record<Outcome, number>;
-  amountOnHoldPaise: number;
+  amountsOnHold: MoneyTotal[];
   fraudHolds: number;
   batches: number;
+  findings: FindingSummary[];
+  vendorsAtRisk: VendorRisk[];
 }
 
 /**
@@ -43,7 +52,7 @@ export async function getDashboardController(
     CORRECTION_REQUESTED: 0,
   };
   let pending = 0;
-  let amountOnHoldPaise = 0;
+  const onHold = new MoneyTally();
   let fraudHolds = 0;
   for (const invoice of invoices) {
     if (invoice.decision !== null) {
@@ -53,7 +62,7 @@ export async function getDashboardController(
       pending += 1;
     }
     if (invoice.decision === 'HOLD') {
-      amountOnHoldPaise += invoice.fields?.total ?? 0;
+      onHold.add(invoice.fields?.currency ?? null, invoice.fields?.total ?? 0);
       if (invoice.checks.some((check) => check.status === 'FAIL' && check.severity === 'FRAUD')) {
         fraudHolds += 1;
       }
@@ -63,9 +72,11 @@ export async function getDashboardController(
     totalInvoices: invoices.length,
     pending,
     byDecision,
-    amountOnHoldPaise,
+    amountsOnHold: onHold.totals(),
     fraudHolds,
     batches: batches.length,
+    findings: summariseFindings(invoices),
+    vendorsAtRisk: summariseVendorsAtRisk(invoices),
   };
   res.json(summary);
 }

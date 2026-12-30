@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { useReviewQueue } from '../hooks/useReviewQueue';
 import { useRuns } from '../hooks/useRuns';
 import { formatTime } from '../lib/format';
+import { Icon } from './Icon';
+import { InsightsPanel } from './InsightsPanel';
 import { InvoiceFeed } from './InvoiceFeed';
 import { ReviewQueueList } from './ReviewQueueList';
 import { RunsView } from './RunsView';
@@ -39,14 +41,16 @@ export function DashboardView() {
 
   return (
     <>
-      <div className="shrink-0">
-        <h1 className="page-title text-2xl font-semibold tracking-tight text-slate-900">
-          Dashboard
-        </h1>
-        <p className="text-sm text-slate-600">
-          Figures for everything you have uploaded. Select a run to see its figures, or open it with
-          View results.
-        </p>
+      <div className="flex shrink-0 items-start justify-between gap-4">
+        <div>
+          <h1 className="page-title text-2xl font-semibold tracking-tight text-slate-900">
+            Dashboard
+          </h1>
+          <p className="text-sm text-slate-600">
+            Figures for everything you have uploaded. Select a run to see its figures, or open it
+            with View results.
+          </p>
+        </div>
       </div>
       {selected ? (
         <p className="flex shrink-0 flex-wrap items-center gap-3 text-sm text-slate-700">
@@ -70,6 +74,7 @@ export function DashboardView() {
           tabs={[
             { id: 'runs', label: 'Runs', badge: data ? String(data.length) : undefined },
             { id: 'invoices', label: 'All invoices' },
+            { id: 'insights', label: 'Findings' },
             {
               id: 'queue',
               label: 'Needs review',
@@ -86,6 +91,7 @@ export function DashboardView() {
         >
           {tab === 'runs' ? <RunsView selectedId={selectedId} onSelect={setSelectedId} /> : null}
           {tab === 'invoices' ? <InvoiceFeed batchId={selectedId} /> : null}
+          {tab === 'insights' ? <InsightsPanel batchId={selectedId} /> : null}
           {tab === 'queue' ? <ReviewQueueList batchId={selectedId} /> : null}
         </div>
       </section>

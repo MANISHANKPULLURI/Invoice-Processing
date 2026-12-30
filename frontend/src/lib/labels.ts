@@ -138,6 +138,14 @@ export const SAMPLE_INFO: Record<string, { title: string; text: string }> = {
     title: 'Compact layout',
     text: 'Deccan Facility Care, small print.',
   },
+  '10-foreign-usd-invoice.pdf': {
+    title: 'Foreign invoice, USD',
+    text: 'Northwind Labs, no GSTIN, IBAN and SWIFT.',
+  },
+  '11-foreign-receipt-eur.pdf': {
+    title: 'Foreign receipt, EUR',
+    text: 'Fabrikam GmbH, European number format.',
+  },
 };
 
 export const BULK_SETS = [

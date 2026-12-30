@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useBatch } from '../hooks/useBatch';
 import { useIncremental } from '../hooks/useIncremental';
 import { reportUrl } from '../lib/api';
-import { formatPaise } from '../lib/format';
+import { formatMoney } from '../lib/format';
 import type { Invoice } from '../lib/types';
 import { DecisionBadge } from './DecisionBadge';
 import { HelpLink } from './HelpLink';
@@ -43,7 +43,9 @@ function RunRow({ invoice }: { invoice: Invoice }) {
         </p>
       </div>
       <p className="tabular hidden text-right text-sm text-slate-700 sm:block">
-        {invoice.fields?.total != null ? formatPaise(invoice.fields.total) : '-'}
+        {invoice.fields?.total != null
+          ? formatMoney(invoice.fields.total, invoice.fields.currency)
+          : '-'}
       </p>
       <div className="flex justify-end">
         <DecisionBadge decision={invoice.decision} />
@@ -174,15 +176,17 @@ export function RunView({ batchId }: { batchId: string }) {
             <HelpLink topic="outcomes">What do these outcomes mean?</HelpLink>
           </p>
           {finished ? (
-            <a
-              href={reportUrl(batchId)}
-              download
-              aria-label="Download PDF report"
-              title="Download PDF report"
-              className="btn btn-secondary btn-icon mt-4"
-            >
-              <Icon name="download" className="h-4 w-4" />
-            </a>
+            <div className="mt-4 flex gap-2">
+              <a
+                href={reportUrl(batchId)}
+                download
+                aria-label="Download PDF report"
+                title="Download PDF report"
+                className="btn btn-secondary btn-icon"
+              >
+                <Icon name="download" className="h-4 w-4" />
+              </a>
+            </div>
           ) : null}
         </section>
 

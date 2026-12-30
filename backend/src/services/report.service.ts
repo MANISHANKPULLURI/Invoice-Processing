@@ -1,7 +1,9 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
 import type { Invoice } from '../schemas/workflow.schema';
-import { formatRupeeAmount } from '../utils/money';
+import { formatMoney } from '../utils/currency';
+import { MoneyTally, formatTotals } from '../utils/money-totals';
 import type { Vendor } from '../schemas/procurement.schema';
+import { summariseFindings, summariseVendorsAtRisk } from './insights.service';
 import type { BatchDetail } from './batch.service';
 
 const PAGE_WIDTH = 595;
@@ -26,15 +28,27 @@ interface Layout {
 function pdfText(value: string): string {
   return value
     .replace(/\u20B9/g, 'Rs ')
+    .replace(/\u20AC/g, 'EUR ')
     .replace(/[\r\n\t]+/g, ' ')
     .replace(/[^\x20-\x7E\xA0-\xFF]/g, '?');
 }
 
 /**
- * Formats paise as a rupee amount for the report.
+ * Formats an amount in its own currency for the report.
  */
-function money(paise: number | null): string {
-  return paise === null ? '-' : `Rs ${formatRupeeAmount(paise)}`;
+function money(minor: number | null, currency: string | null = null): string {
+  return minor === null ? '-' : formatMoney(minor, currency);
+}
+
+/**
+ * Adds up the totals of some invoices, one total per currency, and writes them on one line.
+ */
+function totalsText(invoices: Invoice[]): string {
+  const tally = new MoneyTally();
+  for (const invoice of invoices) {
+    tally.add(invoice.fields?.currency ?? null, invoice.fields?.total ?? 0);
+  }
+  return formatTotals(tally.totals());
 }
 
 /**
@@ -132,6 +146,30 @@ const REGISTER: Column[] = [
   { label: 'Total', x: 336, width: 78, right: true },
   { label: 'Decision', x: 414, width: 73 },
 ];
+
+const FINDINGS: Column[] = [
+  { label: 'Rule', x: 0, width: 230 },
+  { label: 'Invoices', x: 230, width: 80, right: true },
+  { label: 'Amount at risk', x: 310, width: 177, right: true },
+];
+
+const FINDING_NAMES: Record<string, string> = {
+  DOC_RECEIPT: 'Document is a receipt',
+  DOC_NOT_INVOICE: 'Not a tax invoice',
+  MISSING_FIELD: 'Required details missing',
+  TEXT_MISMATCH: 'Values not found in the PDF text',
+  INVALID_VALUE: 'Impossible value',
+  ARITHMETIC: 'Totals do not add up',
+  UNKNOWN_VENDOR: 'Vendor not approved',
+  BANK_MISMATCH: 'Bank details changed',
+  DUPLICATE: 'Duplicate of an approved invoice',
+  POSSIBLE_DUPLICATE: 'Possible duplicate',
+  PO_INVALID: 'PO missing or wrong',
+  ITEM_MISMATCH: 'Items beyond the PO',
+  CHARGE_NOT_ALLOWED: 'Charges not allowed on the PO',
+  OVER_PO_LIMIT: 'Over the PO balance',
+  ABOVE_APPROVAL_LIMIT: 'Above the approval limit',
+};
 
 const SUMMARY: Column[] = [
   { label: 'Outcome', x: 0, width: 200 },
@@ -260,6 +298,7 @@ function drawBox(layout: Layout, options: BoxOptions): void {
     const used = first ? titleHeight : 0;
     const bottomLimit = MARGIN + 24;
     const chunk: BoxRow[] = !first && options.repeat ? [options.repeat] : [];
+    const carried = chunk.length;
     let height = BOX_PAD * 2 + used + (chunk[0] ? rowHeight(layout, chunk[0], width) : 0);
     const first_row = pending[0];
     if (first_row && layout.y - (height + rowHeight(layout, first_row, width)) < bottomLimit) {
@@ -272,7 +311,7 @@ function drawBox(layout: Layout, options: BoxOptions): void {
         break;
       }
       const nextHeight = rowHeight(layout, next, width);
-      if (chunk.length > 0 && layout.y - (height + nextHeight) < bottomLimit) {
+      if (chunk.length > carried && layout.y - (height + nextHeight) < bottomLimit) {
         break;
       }
       chunk.push(next);
@@ -468,22 +507,67 @@ function writeSummary(layout: Layout, invoices: Invoice[]): void {
   ];
   for (const [label, decision] of outcomes) {
     const matching = invoices.filter((invoice) => decisionLabel(invoice) === decision);
-    const amount = matching.reduce((total, invoice) => total + (invoice.fields?.total ?? 0), 0);
     rows.push({
       kind: 'cells',
       columns: SUMMARY,
-      cells: [label, String(matching.length), money(amount)],
+      cells: [label, String(matching.length), totalsText(matching)],
       header: false,
     });
   }
-  const everything = invoices.reduce((total, invoice) => total + (invoice.fields?.total ?? 0), 0);
   rows.push({
     kind: 'cells',
     columns: SUMMARY,
-    cells: ['Total', String(invoices.length), money(everything)],
+    cells: ['Total', String(invoices.length), totalsText(invoices)],
     header: true,
   });
   drawBox(layout, { rows });
+}
+
+/**
+ * Writes the findings section: which rules held or rejected the most invoices, and the money behind them.
+ */
+function writeFindings(layout: Layout, invoices: Invoice[]): void {
+  sectionHeading(layout, '3. Findings and amount at risk');
+  const findings = summariseFindings(invoices);
+  if (findings.length === 0) {
+    drawBox(layout, {
+      rows: [{ kind: 'text', text: 'No invoice in this run is on hold or rejected.', muted: true }],
+    });
+    return;
+  }
+  const header: BoxRow = {
+    kind: 'cells',
+    columns: FINDINGS,
+    cells: FINDINGS.map((column) => column.label),
+    header: true,
+  };
+  const rows: BoxRow[] = [header];
+  for (const finding of findings) {
+    rows.push({
+      kind: 'cells',
+      columns: FINDINGS,
+      cells: [
+        `${FINDING_NAMES[finding.code] ?? finding.code} (${finding.code})`,
+        String(finding.invoices),
+        formatTotals(finding.amounts),
+      ],
+      header: false,
+    });
+  }
+  rows.push({
+    kind: 'text',
+    text: 'Counts cover held and rejected invoices. An invoice with two problems is counted under both.',
+    muted: true,
+  });
+  const vendors = summariseVendorsAtRisk(invoices);
+  for (const [index, vendor] of vendors.entries()) {
+    rows.push({
+      kind: 'kv',
+      label: index === 0 ? 'Vendors at risk' : '',
+      value: `${vendor.vendor}: ${vendor.invoices} ${vendor.invoices === 1 ? 'invoice' : 'invoices'}, ${formatTotals(vendor.amounts)}`,
+    });
+  }
+  drawBox(layout, { rows, repeat: header });
 }
 
 /**
@@ -503,7 +587,7 @@ function findVendor(vendors: Vendor[], invoice: Invoice): Vendor | undefined {
  * Writes one bordered box per company that appears in the run, with its record and its invoices.
  */
 function writeVendors(layout: Layout, invoices: Invoice[], vendors: Vendor[]): void {
-  sectionHeading(layout, '3. Vendor records');
+  sectionHeading(layout, '4. Vendor records');
   const groups = new Map<string, Invoice[]>();
   for (const invoice of invoices) {
     const vendor = findVendor(vendors, invoice);
@@ -515,7 +599,6 @@ function writeVendors(layout: Layout, invoices: Invoice[], vendors: Vendor[]): v
     const vendor = first ? findVendor(vendors, first) : undefined;
     const count = (decision: string): number =>
       group.filter((invoice) => decisionLabel(invoice) === decision).length;
-    const total = group.reduce((sum, invoice) => sum + (invoice.fields?.total ?? 0), 0);
     const name = vendor?.name ?? first?.fields?.vendorName ?? 'Vendor not read';
     const rows: BoxRow[] = [
       {
@@ -535,7 +618,7 @@ function writeVendors(layout: Layout, invoices: Invoice[], vendors: Vendor[]): v
         label: 'Outcomes',
         value: `Approve ${count('APPROVE')}, Hold ${count('HOLD')}, Reject ${count('REJECT')}, Correction ${count('CORRECTION')}`,
       },
-      { kind: 'kv', label: 'Invoiced total', value: money(total) },
+      { kind: 'kv', label: 'Invoiced total', value: totalsText(group) },
       {
         kind: 'kv',
         label: 'Invoices',
@@ -563,7 +646,7 @@ function writeVendors(layout: Layout, invoices: Invoice[], vendors: Vendor[]): v
  * Writes the invoice register: one table row per invoice inside one box.
  */
 function writeRegister(layout: Layout, invoices: Invoice[]): void {
-  sectionHeading(layout, '4. Invoice register');
+  sectionHeading(layout, '5. Invoice register');
   const header: BoxRow = {
     kind: 'cells',
     columns: REGISTER,
@@ -580,7 +663,7 @@ function writeRegister(layout: Layout, invoices: Invoice[]): void {
         invoice.fileName,
         invoice.fields?.invoiceNumber ?? '-',
         invoice.fields?.vendorName ?? '-',
-        money(invoice.fields?.total ?? null),
+        money(invoice.fields?.total ?? null, invoice.fields?.currency ?? null),
         decisionLabel(invoice),
       ],
       header: false,
@@ -593,7 +676,7 @@ function writeRegister(layout: Layout, invoices: Invoice[]): void {
  * Writes one box per invoice with its facts, outcome, reason, next action, checks and reviews.
  */
 function writeDetails(layout: Layout, invoices: Invoice[]): void {
-  sectionHeading(layout, '5. Invoice details');
+  sectionHeading(layout, '6. Invoice details');
   for (const [index, invoice] of invoices.entries()) {
     const fields = invoice.fields;
     const failed = invoice.checks.filter((item) => item.status === 'FAIL');
@@ -608,7 +691,7 @@ function writeDetails(layout: Layout, invoices: Invoice[]): void {
       {
         kind: 'kv',
         label: 'Amounts',
-        value: `Subtotal ${money(fields?.subtotal ?? null)}, tax ${money(fields?.tax ?? null)}, total ${money(fields?.total ?? null)}`,
+        value: `Subtotal ${money(fields?.subtotal ?? null, fields?.currency ?? null)}, tax ${money(fields?.tax ?? null, fields?.currency ?? null)}, total ${money(fields?.total ?? null, fields?.currency ?? null)}`,
       },
       {
         kind: 'kv',
@@ -709,7 +792,7 @@ function addHeadersAndFooters(layout: Layout): void {
 }
 
 /**
- * Builds the PDF report for one batch: title band, figures, run details, summary, vendor records, register and invoice details.
+ * Builds the PDF report for one batch: title band, figures, run details, summary, findings, vendor records, register and invoice details.
  */
 export async function buildBatchReport(batch: BatchDetail, vendors: Vendor[]): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
@@ -724,6 +807,7 @@ export async function buildBatchReport(batch: BatchDetail, vendors: Vendor[]): P
   writeFigures(layout, batch.invoices);
   writeRunDetails(layout, batch);
   writeSummary(layout, batch.invoices);
+  writeFindings(layout, batch.invoices);
   writeVendors(layout, batch.invoices, vendors);
   writeRegister(layout, batch.invoices);
   writeDetails(layout, batch.invoices);

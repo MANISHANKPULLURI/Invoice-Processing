@@ -7,7 +7,7 @@
   <img alt="TypeScript" src="https://img.shields.io/badge/language-TypeScript%20strict-2563eb?style=flat-square" />
   <img alt="Next.js" src="https://img.shields.io/badge/web-Next.js%2016-111418?style=flat-square" />
   <img alt="Redis" src="https://img.shields.io/badge/queue-BullMQ%20and%20Redis-dc382d?style=flat-square" />
-  <img alt="Tests" src="https://img.shields.io/badge/tests-269%20passing-059669?style=flat-square" />
+  <img alt="Tests" src="https://img.shields.io/badge/tests-307%20passing-059669?style=flat-square" />
 </p>
 
 # Invoice Processing
@@ -140,7 +140,7 @@ Every rule runs on every invoice. Each returns a pass, a fail with severity, or 
 | 2 | `DOC_NOT_INVOICE` | Hold | Paying a proforma invoice, a credit note or another document |
 | 3 | `MISSING_FIELD` | Hold | Missing invoice number, date, vendor, total, bank account or IFSC |
 | 4 | `TEXT_MISMATCH` | Hold | The AI misreading a number that is not in the PDF text |
-| 5 | `INVALID_VALUE` | Hold | A zero or negative total, a non-INR currency, a future date |
+| 5 | `INVALID_VALUE` | Hold | A zero or negative total, an unsupported currency code, a future date |
 | 6 | `ARITHMETIC` | Hold | Items, charges, discount and tax that do not add up to the total |
 | 7 | `UNKNOWN_VENDOR` | Hold | A vendor that is not approved, or a name and GSTIN that disagree |
 | 8 | `BANK_MISMATCH` | Hold with fraud flag | A bank account or IFSC that differs from the vendor record |
@@ -180,21 +180,23 @@ The tolerance is the lower of 2 percent of the PO total and ₹1,000. The approv
 | **Live run** | Per-invoice progress, a count of queued, processing and decided invoices, and a link to the full result as each invoice finishes. |
 | **Invoice result** | The decision and a one-sentence reason, what to do next, all 15 checks in one table, extracted fields beside the PDF preview, an email draft with a copy button, and the audit history. |
 | **Review** | Approve, request correction or reject with a name and a note. A fraud hold also needs a phone verification tick. |
-| **Dashboard** | Totals for all runs or for one selected run, a runs list with download and view buttons, a searchable list of every invoice, and the review queue with fraud risks first. |
+| **Dashboard** | Totals for all runs or for one selected run, a runs list with view and report buttons, a searchable list of every invoice, a Findings tab that ranks the rules that held or rejected the most invoices with the money behind them, and the review queue with fraud risks first. |
 | **Settings** | Tolerance percent, tolerance cap and approval limit, plus a reset of the demo data. |
 | **Help** | Plain-language explanations of outcomes, every check, every screen and the limits. |
 
 ## 10. Downloadable report
 
-Any run can be downloaded as a formal PDF from the run page or the dashboard. The report has a branded title band, summary figures, and five boxed sections:
+Any run can be downloaded as a formal PDF from the run page or the dashboard. The report has a branded title band, summary figures, and six boxed sections:
 
 | Section | Content |
 | --- | --- |
 | 1. Run details | Run reference, submitter, upload time and invoice count |
 | 2. Summary | Count and amount per outcome, with a total |
-| 3. Vendor records | One box per company: approved status, GSTIN, contact on file, outcomes, total and invoices |
-| 4. Invoice register | One table row per invoice, with a coloured decision column |
-| 5. Invoice details | One box per invoice: facts, amounts, how it was read, check counts, reason, next action, failed and skipped checks, and reviewer decisions |
+| 3. Findings and amount at risk | The rules that held or rejected the most invoices, the money behind each, and the vendors with the most problems |
+| 4. Vendor records | One box per company: approved status, GSTIN, contact on file, outcomes, total and invoices |
+| 5. Invoice register | One table row per invoice, with a coloured decision column |
+| 6. Invoice details | One box per invoice: facts, amounts, how it was read, check counts, reason, next action, failed and skipped checks, and reviewer decisions |
+
 
 ## 11. Traceability and audit trail
 
@@ -213,7 +215,7 @@ Every outcome can be traced from the decision back to the document.
 | Required samples | All five samples produce the expected outcome: approve, hold for a missing number, reject a duplicate, hold an overrun, hold a changed bank account. |
 | Larger batches | A live batch of 50 generated invoices with known expected results matched on 47 of 50 using a free AI quota. Anything the AI could not read was held for a person, which is the safe fallback. |
 | Layout variety | Eight sample PDFs with clearly different layouts, including scans, tables and centred and compact styles. |
-| Test coverage | 269 automated tests: 168 backend tests, including full integration runs, and 101 interface tests. |
+| Test coverage | 307 automated tests: 196 backend tests, including full integration runs, and 111 interface tests. |
 | Quality gate | Lint, format, typecheck, tests and build pass in CI for both apps with a real Redis service. |
 | Responsiveness | The interface fits one screen on laptops with inner panels that scroll, and adapts to tablets and phones. It supports light and dark mode and keyboard use. |
 | Deployability | A single container image runs the whole product, with a smoke test that checks all five samples against the live site. |
@@ -239,10 +241,10 @@ Every outcome can be traced from the decision back to the document.
 | Limitation | Detail |
 | --- | --- |
 | AI provider quota | The free Groq tier limits requests per day and tokens per minute. Large batches can exhaust it. The five bundled samples keep working through a saved extraction, and other files are held for manual review. |
-| Storage is small and temporary | Redis holds everything. A PDF is limited to 500 KB and a batch to 10 MB, and data is lost if Redis restarts on a free host. There is no long-term database. |
+| Storage is small and temporary | Redis holds everything. A PDF is limited to 10 MB and a batch to 50 MB, and data is lost if Redis restarts on a free host. There is no long-term database. |
 | Matching scope | The product performs two-way matching of an invoice to a purchase order. Goods receipt notes are not part of the check. |
 | Demo reference data | Vendors, purchase orders and history are seeded sample data. There is no import from an ERP or procurement system yet. |
-| Currency | Only INR invoices pass. Other currencies are held for review. |
+| Currency | INR, USD, EUR, GBP, AED, SAR, SGD, AUD, CAD, NZD, HKD, CHF, CNY, ZAR, JPY and KWD are read in their own precision. Currencies are never added together or converted: totals are listed per currency. The rupee approval limit and rupee POs are not compared with foreign invoices, so those checks are skipped and a person decides. Foreign vendors need no GSTIN, and IBAN and SWIFT are accepted for bank details. |
 | Fuzzy duplicates | Duplicate detection covers exact normalised numbers and same vendor, total and date. A resubmission with a changed number, total and date is not caught. Near matches would also flag legitimate split invoices, so this is left to reviewers. |
 | No sign-in | There are no user accounts or roles yet. The reviewer name is typed in and remembered in the browser. |
 | No payment or ERP link | Approval marks an invoice ready for payment. It does not trigger a payment or post to an accounting system. |

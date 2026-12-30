@@ -152,3 +152,60 @@ describe('50 invoice batch output', () => {
     }
   });
 });
+
+describe('foreign-currency samples', () => {
+  /**
+   * Runs the rules on a bundled foreign sample as the pipeline would.
+   */
+  async function decide(fileName: string) {
+    const pdf = await readFile(join(samplesDir, fileName));
+    const saved = (await loadSavedExtractions(samplesDir)).get(sha256Hex(pdf));
+    expect(saved).toBeDefined();
+    if (!saved) {
+      throw new Error('missing saved extraction');
+    }
+    const reading = await readPdf(pdf);
+    const result = runDecision({
+      invoiceId: 'foreign-1',
+      fields: saved.fields,
+      hasTextLayer: reading.hasTextLayer,
+      textLayer: reading.hasTextLayer ? reading.text : null,
+      vendors: seedVendors,
+      purchaseOrders: seedPurchaseOrders,
+      invoices: historyInvoices,
+      settings: DEFAULT_SETTINGS,
+    });
+    return { saved, result };
+  }
+
+  test('a dollar invoice from a vendor with no GSTIN is read in cents and held for an unknown vendor', async () => {
+    const { saved, result } = await decide('10-foreign-usd-invoice.pdf');
+    const failed = result.checks.filter((check) => check.status === 'FAIL').map((c) => c.code);
+
+    expect(saved.fields.currency).toBe('USD');
+    expect(saved.fields.total).toBe(630000);
+    expect(saved.fields.gstin).toBeNull();
+    expect(result.decision).toBe('HOLD');
+    expect(failed.sort()).toEqual(['PO_INVALID', 'UNKNOWN_VENDOR']);
+    const arithmetic = result.checks.find((check) => check.code === 'ARITHMETIC');
+    expect(arithmetic?.status).toBe('PASS');
+    const text = result.checks.find((check) => check.code === 'TEXT_MISMATCH');
+    expect(text?.status).toBe('PASS');
+    const missing = result.checks.find((check) => check.code === 'MISSING_FIELD');
+    expect(missing?.status).toBe('PASS');
+    expect(result.reason).not.toContain('\u20B9');
+  });
+
+  test('a euro receipt with European separators is read exactly and rejected as a receipt', async () => {
+    const { saved, result } = await decide('11-foreign-receipt-eur.pdf');
+
+    expect(saved.fields.currency).toBe('EUR');
+    expect(saved.fields.total).toBe(119000);
+    expect(saved.fields.subtotal).toBe(100000);
+    expect(saved.fields.tax).toBe(19000);
+    expect(result.decision).toBe('REJECT');
+    expect(result.checks.find((check) => check.code === 'DOC_RECEIPT')?.status).toBe('FAIL');
+    expect(result.checks.find((check) => check.code === 'ARITHMETIC')?.status).toBe('PASS');
+    expect(result.checks.find((check) => check.code === 'TEXT_MISMATCH')?.status).toBe('PASS');
+  });
+});

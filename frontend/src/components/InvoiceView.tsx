@@ -5,7 +5,7 @@ import { useBatchOf } from '../hooks/useBatchOf';
 import { useInvoice } from '../hooks/useInvoice';
 import { pdfUrl, rerunInvoice } from '../lib/api';
 import { buildEmailDraft } from '../lib/email';
-import { formatPaise, formatTime } from '../lib/format';
+import { formatMoney, formatTime } from '../lib/format';
 import { CHECK_INFO } from '../lib/labels';
 import type { Invoice, Outcome } from '../lib/types';
 import { CheckList } from './CheckList';
@@ -35,7 +35,7 @@ function Facts({ invoice }: { invoice: Invoice }) {
   const rows: Array<[string, string]> = [
     ['Vendor', fields?.vendorName ?? '-'],
     ['PO', fields?.poNumber ?? '-'],
-    ['Total', fields?.total != null ? formatPaise(fields.total) : '-'],
+    ['Total', fields?.total != null ? formatMoney(fields.total, fields.currency) : '-'],
   ];
   return (
     <dl className="divide-y divide-slate-100 text-sm">

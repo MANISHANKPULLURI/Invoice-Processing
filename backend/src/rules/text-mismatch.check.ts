@@ -1,7 +1,7 @@
-import { formatPaise } from '../utils/money';
+import { exponentOf } from '../utils/currency';
 import { normalizeInvoiceNumber } from '../utils/normalize';
 import type { Check } from './check';
-import { failResult, passResult, skipResult } from './helpers';
+import { currencyOf, failResult, moneyFor, passResult, skipResult } from './helpers';
 
 /**
  * Checks whether an invoice number appears in the PDF text layer.
@@ -11,11 +11,12 @@ function textHasInvoiceNumber(text: string, invoiceNumber: string): boolean {
   if (!target) {
     return false;
   }
+  const exact = invoiceNumber.toUpperCase().replace(/[^A-Z0-9]/g, '');
   const tokens = text.match(/[A-Za-z0-9]+/g) ?? [];
   for (let start = 0; start < tokens.length; start += 1) {
     for (let length = 1; length <= 4 && start + length <= tokens.length; length += 1) {
       const candidate = tokens.slice(start, start + length).join('');
-      if (normalizeInvoiceNumber(candidate) === target) {
+      if (normalizeInvoiceNumber(candidate) === target || candidate.toUpperCase() === exact) {
         return true;
       }
     }
@@ -24,18 +25,22 @@ function textHasInvoiceNumber(text: string, invoiceNumber: string): boolean {
 }
 
 /**
- * Checks whether a paise amount appears in the PDF text layer as rupees.
+ * Checks whether an amount in minor units appears in the PDF text layer, written with western, Indian or European separators.
  */
-function textHasAmount(text: string, amount: number): boolean {
+function textHasAmount(text: string, amount: number, exponent: number): boolean {
   const absolute = Math.abs(amount);
-  const rupees = Math.floor(absolute / 100);
-  const paise = absolute % 100;
-  const decimal = `${rupees}.${String(paise).padStart(2, '0')}`;
-  const candidates = paise === 0 ? [String(rupees), decimal] : [decimal];
-  const compact = text.replace(/,/g, '');
+  const scale = 10 ** exponent;
+  const fraction = absolute % scale;
+  const units = (absolute - fraction) / scale;
+  const decimal =
+    exponent === 0 ? String(units) : `${units}.${String(fraction).padStart(exponent, '0')}`;
+  const candidates = fraction === 0 && exponent > 0 ? [String(units), decimal] : [decimal];
+  const western = text.replace(/,/g, '');
+  const european = text.replace(/\./g, '').replace(/,/g, '.');
   return candidates.some((candidate) => {
     const escaped = candidate.replace(/\./g, '\\.');
-    return new RegExp(`(?<![0-9.])${escaped}(?![0-9])`).test(compact);
+    const pattern = new RegExp(`(?<![0-9.])${escaped}(?![0-9])`);
+    return pattern.test(western) || pattern.test(european);
   });
 }
 
@@ -60,6 +65,8 @@ export const textMismatchCheck: Check = {
       );
     }
     const text = context.textLayer;
+    const money = moneyFor(fields);
+    const exponent = exponentOf(currencyOf(fields));
     if (!text || text.trim() === '') {
       return skipResult('TEXT_MISMATCH', 'The PDF text layer was empty.');
     }
@@ -68,8 +75,8 @@ export const textMismatchCheck: Check = {
     if (fields.invoiceNumber !== null && !textHasInvoiceNumber(text, fields.invoiceNumber)) {
       missing.push(`invoice number ${fields.invoiceNumber}`);
     }
-    if (fields.total !== null && !textHasAmount(text, fields.total)) {
-      missing.push(`total ${formatPaise(fields.total)}`);
+    if (fields.total !== null && !textHasAmount(text, fields.total, exponent)) {
+      missing.push(`total ${money(fields.total)}`);
     }
     if (fields.bankAccount !== null && !textHasAccount(text, fields.bankAccount)) {
       missing.push(`bank account ${fields.bankAccount}`);

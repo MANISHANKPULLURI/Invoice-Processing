@@ -1,6 +1,6 @@
 import type { InvoiceFields } from '../schemas/invoice.schema';
 import type { Check } from './check';
-import { failResult, passResult } from './helpers';
+import { currencyOf, failResult, passResult } from './helpers';
 
 type RequiredField =
   'invoiceNumber' | 'invoiceDate' | 'vendorName' | 'total' | 'bankAccount' | 'ifsc';
@@ -15,10 +15,13 @@ const requiredFields: Array<{ key: RequiredField; label: string }> = [
 ];
 
 /**
- * Lists the labels of required fields that are missing.
+ * Lists the labels of required fields that are missing. An IFSC is only needed on rupee invoices, since foreign banks use other routing codes.
  */
 function missingLabels(fields: InvoiceFields): string[] {
-  return requiredFields.filter(({ key }) => fields[key] === null).map(({ label }) => label);
+  const rupees = currencyOf(fields) === 'INR';
+  return requiredFields
+    .filter(({ key }) => (key === 'ifsc' && !rupees ? false : fields[key] === null))
+    .map(({ label }) => label);
 }
 
 export const missingFieldCheck: Check = {

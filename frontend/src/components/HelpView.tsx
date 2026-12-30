@@ -266,7 +266,7 @@ function SamplesTopic() {
  */
 function LimitsTopic() {
   const limits = [
-    'A run holds 1 to 50 PDFs, up to 500 KB each and 10 MB in total.',
+    'A run holds 1 to 50 PDFs, up to 10 MB each and 50 MB in total.',
     'The AI only reads fields. It never approves or rejects anything.',
     'You can leave a run at any time. It keeps going on the server and stays under Runs.',
     'Amounts are shown in rupees with Indian digit grouping and two decimals.',

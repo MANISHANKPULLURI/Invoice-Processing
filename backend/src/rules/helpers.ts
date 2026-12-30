@@ -1,6 +1,7 @@
 import type { CheckResult, FindingSeverity } from '../schemas/decision.schema';
 import type { InvoiceFields } from '../schemas/invoice.schema';
 import type { PurchaseOrder, Settings, Vendor } from '../schemas/procurement.schema';
+import { DEFAULT_CURRENCY, formatMoney } from '../utils/currency';
 import { normalizeGstin, normalizePoNumber, normalizeText } from '../utils/normalize';
 import type { CheckContext } from './check';
 
@@ -111,18 +112,29 @@ export function getValidPurchaseOrder(context: CheckContext): PurchaseOrder | nu
 }
 
 /**
- * Computes the lower of the tolerance percentage and the tolerance cap.
+ * Computes the lower of the tolerance percentage and the tolerance cap. The cap is set in rupees, so other currencies get no tolerance.
  */
-export function computeTolerance(poTotalPaise: number, settings: Settings): number {
+export function computeTolerance(
+  poTotalPaise: number,
+  settings: Settings,
+  currency: string = DEFAULT_CURRENCY,
+): number {
+  if (currency !== DEFAULT_CURRENCY) {
+    return 0;
+  }
   const basisPoints = Math.round(settings.tolerancePercent * 100);
   const percentAmount = Math.floor((poTotalPaise * basisPoints) / 10000);
   return Math.max(0, Math.min(percentAmount, settings.toleranceCapPaise));
 }
 
 /**
- * Sums totals of approved invoices on a PO, ignoring the invoice being checked.
+ * Sums totals of approved invoices on a PO in the PO's currency, ignoring the invoice being checked.
  */
-export function approvedTotalForPo(context: CheckContext, poNumber: string): number {
+export function approvedTotalForPo(
+  context: CheckContext,
+  poNumber: string,
+  currency: string = DEFAULT_CURRENCY,
+): number {
   const target = normalizePoNumber(poNumber);
   return context.invoices
     .filter(
@@ -132,6 +144,7 @@ export function approvedTotalForPo(context: CheckContext, poNumber: string): num
         invoice.fields !== null &&
         invoice.fields.poNumber !== null &&
         normalizePoNumber(invoice.fields.poNumber) === target &&
+        currencyOf(invoice.fields) === currency &&
         invoice.fields.total !== null,
     )
     .reduce((sum, invoice) => sum + (invoice.fields?.total ?? 0), 0);
@@ -149,4 +162,37 @@ export function sameVendor(a: InvoiceFields, b: InvoiceFields): boolean {
   const nameA = a.vendorName ? normalizeText(a.vendorName) : null;
   const nameB = b.vendorName ? normalizeText(b.vendorName) : null;
   return nameA !== null && nameB !== null && nameA === nameB;
+}
+
+/**
+ * Returns the currency of an invoice, treating a missing currency as rupees.
+ */
+export function currencyOf(fields: InvoiceFields): string {
+  return fields.currency ?? DEFAULT_CURRENCY;
+}
+
+/**
+ * Returns a function that writes amounts in the invoice's own currency.
+ */
+export function moneyFor(fields: InvoiceFields): (minor: number) => string {
+  const currency = currencyOf(fields);
+  return (minor) => formatMoney(minor, currency);
+}
+
+/**
+ * Explains why an invoice and a PO in different currencies are not compared.
+ */
+export function currencyMismatchReason(fields: InvoiceFields, order: PurchaseOrder): string | null {
+  const invoiceCurrency = currencyOf(fields);
+  const orderCurrency = poCurrency(order);
+  return invoiceCurrency === orderCurrency
+    ? null
+    : `The invoice is in ${invoiceCurrency} and ${order.poNumber} is in ${orderCurrency}. No exchange rate is configured, so the amounts are not compared.`;
+}
+
+/**
+ * Returns the currency of a purchase order, treating a missing one as rupees.
+ */
+export function poCurrency(order: PurchaseOrder): string {
+  return order.currency ?? DEFAULT_CURRENCY;
 }

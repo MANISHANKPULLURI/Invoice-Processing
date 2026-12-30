@@ -1,6 +1,6 @@
-import { formatPaise } from '../utils/money';
+import { formatMoney } from '../utils/currency';
 import type { Check } from './check';
-import { failResult, passResult, skipResult } from './helpers';
+import { currencyOf, failResult, moneyFor, passResult, skipResult } from './helpers';
 
 export const aboveApprovalLimitCheck: Check = {
   code: 'ABOVE_APPROVAL_LIMIT',
@@ -15,19 +15,27 @@ export const aboveApprovalLimitCheck: Check = {
         'No invoice total to compare with the approval limit.',
       );
     }
+    if (currencyOf(fields) !== 'INR') {
+      return skipResult(
+        'ABOVE_APPROVAL_LIMIT',
+        `The approval limit is set in rupees and the invoice is in ${currencyOf(fields)}. No exchange rate is configured, so a person must confirm the amount.`,
+      );
+    }
+    const money = moneyFor(fields);
+    const limit = formatMoney(settings.approvalLimitPaise, 'INR');
     if (fields.total > settings.approvalLimitPaise) {
       return failResult({
         code: 'ABOVE_APPROVAL_LIMIT',
         severity: 'HOLD',
-        message: `Invoice total ${formatPaise(fields.total)} is above the approval limit ${formatPaise(settings.approvalLimitPaise)}, so manager approval is required.`,
-        invoiceValue: formatPaise(fields.total),
-        expectedValue: formatPaise(settings.approvalLimitPaise),
+        message: `Invoice total ${money(fields.total)} is above the approval limit ${limit}, so manager approval is required.`,
+        invoiceValue: money(fields.total),
+        expectedValue: limit,
         nextAction: 'Route this invoice to a manager for approval.',
       });
     }
     return passResult(
       'ABOVE_APPROVAL_LIMIT',
-      `Invoice total ${formatPaise(fields.total)} is within the approval limit ${formatPaise(settings.approvalLimitPaise)}.`,
+      `Invoice total ${money(fields.total)} is within the approval limit ${limit}.`,
     );
   },
 };

@@ -245,7 +245,7 @@ export function UploadForm({ nextLabel }: { nextLabel?: string }) {
             />
           </div>
           <p className="mt-2 text-xs text-slate-500">
-            Up to {MAX_FILES} PDFs, 500 KB each, 10 MB in total.
+            Up to {MAX_FILES} PDFs, 10 MB each, 50 MB in total.
           </p>
         </section>
 

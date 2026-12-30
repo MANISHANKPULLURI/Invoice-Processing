@@ -78,7 +78,7 @@ export function vendorProfile(id: string): VendorProfile {
   return {
     id: vendor.id,
     name: vendor.name,
-    gstin: vendor.gstin,
+    gstin: vendor.gstin ?? '',
     bankAccount: vendor.bankAccount,
     ifsc: vendor.ifsc,
     addressLines: ADDRESSES[id] ?? [],

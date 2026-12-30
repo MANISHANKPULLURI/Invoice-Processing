@@ -24,7 +24,7 @@ function failingExtractor(): InvoiceExtractor {
 describe('saved extractions', () => {
   test('loads one saved extraction per bundled sample indexed by PDF hash', async () => {
     const saved = await loadSavedExtractions(samplesDir);
-    expect(saved.size).toBe(9);
+    expect(saved.size).toBe(11);
     const pdf = await readFile(join(samplesDir, '01-clean.pdf'));
     const entry = saved.get(sha256Hex(pdf));
     expect(entry?.fileName).toBe('01-clean.pdf');

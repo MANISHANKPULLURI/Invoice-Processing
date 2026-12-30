@@ -1,16 +1,16 @@
 import { z } from 'zod';
 
 const gstinPattern = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z][A-Z][0-9A-Z]$/;
-const ifscPattern = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+const routingCodePattern = /^(?:[A-Z]{4}0[A-Z0-9]{6}|[A-Z]{6}[A-Z0-9]{2}(?:[A-Z0-9]{3})?)$/;
 
 export const vendorSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
-  gstin: z.string().regex(gstinPattern),
+  gstin: z.string().regex(gstinPattern).nullable(),
   email: z.email(),
   phone: z.string().min(1),
-  bankAccount: z.string().regex(/^[0-9]+$/),
-  ifsc: z.string().regex(ifscPattern),
+  bankAccount: z.string().regex(/^[0-9A-Z]+$/),
+  ifsc: z.string().regex(routingCodePattern),
 });
 export type Vendor = z.infer<typeof vendorSchema>;
 
@@ -26,6 +26,7 @@ export const purchaseOrderSchema = z.object({
   vendorId: z.string().min(1),
   items: z.array(purchaseOrderItemSchema).min(1),
   totalPaise: z.number().int().positive(),
+  currency: z.string().min(3).optional(),
   allowExtraCharges: z.boolean(),
 });
 export type PurchaseOrder = z.infer<typeof purchaseOrderSchema>;
