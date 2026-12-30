@@ -175,6 +175,12 @@ export interface ReviewPayload {
   verifiedByPhone: boolean;
 }
 
+export interface Settings {
+  tolerancePercent: number;
+  toleranceCapPaise: number;
+  approvalLimitPaise: number;
+}
+
 export interface SampleFile {
   fileName: string;
   sizeBytes: number;

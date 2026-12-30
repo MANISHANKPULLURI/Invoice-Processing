@@ -36,6 +36,13 @@ export function AppNav({ minimal = false }: { minimal?: boolean }) {
             </Link>
           ) : null}
           <Link
+            href="/settings"
+            aria-current={pathname === '/settings' ? 'page' : undefined}
+            className={`btn btn-sm btn-quiet ${pathname === '/settings' ? 'bg-slate-100 text-slate-900' : ''}`}
+          >
+            Settings
+          </Link>
+          <Link
             href="/help"
             aria-current={pathname === '/help' ? 'page' : undefined}
             className={`btn btn-sm btn-quiet ${pathname === '/help' ? 'bg-slate-100 text-slate-900' : ''}`}

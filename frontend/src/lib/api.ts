@@ -6,6 +6,7 @@ import type {
   InvoicePage,
   ReviewPayload,
   ReviewQueue,
+  Settings,
   SampleFile,
 } from './types';
 
@@ -156,6 +157,31 @@ export async function submitReview(invoiceId: string, payload: ReviewPayload): P
  */
 export async function rerunInvoice(invoiceId: string): Promise<void> {
   await request<{ accepted: boolean }>(`/api/invoices/${invoiceId}/rerun`, { method: 'POST' });
+}
+
+/**
+ * Loads the tolerance and approval limit settings.
+ */
+export function getSettings(): Promise<Settings> {
+  return request<Settings>('/api/settings');
+}
+
+/**
+ * Saves new tolerance and approval limit settings.
+ */
+export function saveSettings(settings: Settings): Promise<Settings> {
+  return request<Settings>('/api/settings', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(settings),
+  });
+}
+
+/**
+ * Clears every upload and restores the seeded vendors, purchase orders and history.
+ */
+export async function resetDemo(): Promise<void> {
+  await request<unknown>('/api/demo/reset', { method: 'POST' });
 }
 
 /**
