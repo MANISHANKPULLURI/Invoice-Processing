@@ -4,7 +4,7 @@ import { Lifecycle } from '../components/Lifecycle';
 import { PageNav } from '../components/PageNav';
 
 const FACTS = [
-  { value: '15', label: 'checks on every invoice', tint: 'bg-accent-50 border-accent-200' },
+  { value: '15', label: 'checks on every invoice', tint: 'bg-slate-50 border-slate-200' },
   { value: '50', label: 'PDFs in one run', tint: 'bg-slate-50 border-slate-200' },
   { value: '3', label: 'outcomes: approve, hold, reject', tint: 'bg-slate-50 border-slate-200' },
 ];
@@ -14,17 +14,14 @@ const FACTS = [
  */
 export default function HomePage() {
   return (
-    <div className="flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
+    <div className="flex min-h-dvh flex-col tall:h-dvh tall:overflow-clip">
       <AppNav minimal />
-      <main className="mx-auto flex w-full max-w-6xl min-h-0 flex-1 flex-col gap-10 px-4 py-8 sm:px-6 lg:grid lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)] lg:items-center lg:gap-20 lg:py-10">
-        <section className="mx-auto w-full max-w-md space-y-6 text-center">
+      <main className="mx-auto flex w-full max-w-6xl min-h-0 flex-1 flex-col gap-8 px-4 py-6 sm:px-6 lg:grid lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)] lg:items-center lg:gap-12 lg:py-6">
+        <section className="mx-auto w-full max-w-md space-y-5 text-center">
           <div className="flex justify-center">
             <JourneyBar current={0} links={['/', null, null, null]} />
           </div>
           <div className="space-y-3">
-            <p className="inline-block rounded-full bg-accent-100 px-3 py-1 text-xs font-semibold text-accent-700">
-              For accounts payable teams
-            </p>
             <h1 className="text-3xl leading-tight font-semibold tracking-tight text-slate-900 sm:text-4xl">
               Check every vendor invoice before you pay it
             </h1>

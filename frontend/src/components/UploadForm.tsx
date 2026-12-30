@@ -171,12 +171,12 @@ export function UploadForm({ nextLabel }: { nextLabel?: string }) {
       <div className="flex min-h-0 flex-col gap-3 lg:overflow-y-auto">
         <section
           aria-labelledby="who-heading"
-          className="rounded-xl border border-slate-200 bg-surface p-4"
+          className="rounded-xl border border-slate-200 bg-surface p-3.5"
         >
           <h2 id="who-heading" className="text-sm font-semibold text-slate-900">
             Who is submitting
           </h2>
-          <label className="mt-2 block text-xs font-medium text-slate-600">
+          <label className="mt-1.5 block text-xs font-medium text-slate-600">
             Your name
             <input
               value={name}
@@ -185,7 +185,7 @@ export function UploadForm({ nextLabel }: { nextLabel?: string }) {
               className={INPUT}
             />
           </label>
-          <label className="mt-2 block text-xs font-medium text-slate-600">
+          <label className="mt-1.5 block text-xs font-medium text-slate-600">
             Your email
             <input
               type="email"
@@ -199,7 +199,7 @@ export function UploadForm({ nextLabel }: { nextLabel?: string }) {
 
         <section
           aria-labelledby="choose-heading"
-          className="rounded-xl border border-slate-200 bg-surface p-4"
+          className="rounded-xl border border-slate-200 bg-surface p-3.5"
         >
           <h2 id="choose-heading" className="text-sm font-semibold text-slate-900">
             Choose invoices
@@ -243,7 +243,7 @@ export function UploadForm({ nextLabel }: { nextLabel?: string }) {
 
         <section
           aria-labelledby="run-heading"
-          className="mt-auto rounded-xl border border-slate-200 bg-surface p-3.5"
+          className="rounded-xl border border-slate-200 bg-surface p-3.5"
         >
           <h2 id="run-heading" className="text-sm font-semibold text-slate-900">
             Run

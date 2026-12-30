@@ -36,7 +36,6 @@ describe('HomePage', () => {
   test('states only facts about the app and gives one way forward', () => {
     render(<HomePage />);
 
-    expect(screen.getByText('For accounts payable teams')).toBeTruthy();
     expect(screen.getByText('checks on every invoice')).toBeTruthy();
     expect(screen.getByText('PDFs in one run')).toBeTruthy();
     expect(screen.getByText('outcomes: approve, hold, reject')).toBeTruthy();
@@ -52,8 +51,8 @@ describe('HomePage', () => {
     const { container } = render(<HomePage />);
 
     const page = container.firstElementChild as HTMLElement;
-    expect(page.className).toContain('lg:h-dvh');
-    expect(page.className).toContain('lg:overflow-hidden');
+    expect(page.className).toContain('tall:h-dvh');
+    expect(page.className).toContain('tall:overflow-clip');
   });
 
   test('lists all seven stages as numbered buttons', () => {
