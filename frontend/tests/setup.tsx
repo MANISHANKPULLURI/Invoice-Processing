@@ -21,12 +21,16 @@ export const fetchState: {
   invoices: unknown[];
   invoiceUrls: string[];
   queue: unknown;
+  runDashboard: unknown;
+  dashboardUrls: string[];
 } = {
   runs: [],
   dashboard: emptyDashboard,
   invoices: [],
   invoiceUrls: [],
   queue: { items: [], total: 0, fraud: 0 },
+  runDashboard: emptyDashboard,
+  dashboardUrls: [],
 };
 
 globalThis.fetch = mock((input: string | URL | Request) => {
@@ -34,8 +38,10 @@ globalThis.fetch = mock((input: string | URL | Request) => {
   if (url.endsWith('/api/review-queue')) {
     return Promise.resolve(new Response(JSON.stringify(fetchState.queue)));
   }
-  if (url.endsWith('/api/dashboard')) {
-    return Promise.resolve(new Response(JSON.stringify(fetchState.dashboard)));
+  if (url.includes('/api/dashboard')) {
+    fetchState.dashboardUrls.push(url);
+    const body = url.includes('batchId=') ? fetchState.runDashboard : fetchState.dashboard;
+    return Promise.resolve(new Response(JSON.stringify(body)));
   }
   if (url.includes('/api/invoices?')) {
     fetchState.invoiceUrls.push(url);
@@ -74,12 +80,16 @@ mock.module('next/link', () => ({
     href,
     children,
     className,
+    title,
+    ...rest
   }: {
     href: string;
     children: unknown;
     className?: string;
+    title?: string;
+    'aria-label'?: string;
   }) => (
-    <a href={href} className={className}>
+    <a href={href} className={className} title={title} aria-label={rest['aria-label']}>
       {children as string}
     </a>
   ),

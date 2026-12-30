@@ -2,6 +2,8 @@ import type { Request, Response } from 'express';
 import type { AppContext } from '../interfaces/app-context';
 import { SEED_HISTORY_BATCH_ID } from '../repositories/seed';
 import type { Outcome } from '../schemas/decision.schema';
+import { dashboardQuerySchema } from '../schemas/request.schema';
+import { parseInput } from '../utils/validate';
 
 export interface DashboardSummary {
   totalInvoices: number;
@@ -13,19 +15,27 @@ export interface DashboardSummary {
 }
 
 /**
- * Builds dashboard counts, amount on hold and fraud hold count from uploaded invoices, leaving out the seeded history.
+ * Builds dashboard counts, amount on hold and fraud hold count from uploaded invoices, for every run or for one run when a batch id is given.
  */
 export async function getDashboardController(
   context: AppContext,
-  _req: Request,
+  req: Request,
   res: Response,
 ): Promise<void> {
+  const { batchId } = parseInput(dashboardQuerySchema, req.query);
   const [allInvoices, allBatches] = await Promise.all([
     context.repos.invoices.list(),
     context.repos.batches.list(),
   ]);
-  const invoices = allInvoices.filter((invoice) => invoice.batchId !== SEED_HISTORY_BATCH_ID);
-  const batches = allBatches.filter((batch) => batch.id !== SEED_HISTORY_BATCH_ID);
+  const invoices = allInvoices.filter(
+    (invoice) =>
+      invoice.batchId !== SEED_HISTORY_BATCH_ID &&
+      (batchId === undefined || invoice.batchId === batchId),
+  );
+  const batches = allBatches.filter(
+    (batch) =>
+      batch.id !== SEED_HISTORY_BATCH_ID && (batchId === undefined || batch.id === batchId),
+  );
   const byDecision: Record<Outcome, number> = {
     APPROVE: 0,
     HOLD: 0,

@@ -45,20 +45,27 @@ describe('UploadPage', () => {
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/runs/run-1'));
   });
 
-  test('lists the single samples with a plain description and adds one to your files', async () => {
+  test('lists the single samples with a plain description and selects it without leaving the list', async () => {
     render(<UploadPage />);
 
     fireEvent.click(screen.getByRole('tab', { name: /Single samples/ }));
     expect(await screen.findByText('Clean invoice')).toBeTruthy();
     expect(screen.getByText('Everything matches. Approved.')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add Clean invoice' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Select Clean invoice' }));
 
-    await waitFor(() => expect(screen.getByText('01-clean.pdf')).toBeTruthy());
-    expect(screen.getByRole('tab', { name: /Your files/ }).getAttribute('aria-selected')).toBe(
+    expect(await screen.findByRole('button', { name: 'Deselect Clean invoice' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /Single samples/ }).getAttribute('aria-selected')).toBe(
       'true',
     );
+    expect(screen.getByRole('tab', { name: /Your files/ }).textContent).toContain('1');
     expect(screen.getByRole('button', { name: 'Run 1 invoice' })).toBeTruthy();
+    expect(screen.getByText(/1 selected/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Deselect Clean invoice' }));
+
+    expect(await screen.findByRole('button', { name: 'Select Clean invoice' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Run' })).toBeTruthy();
   });
 
   test('shows an empty state before any file is chosen and lets you remove one', async () => {
@@ -67,7 +74,9 @@ describe('UploadPage', () => {
     expect(screen.getByText('No invoices chosen yet')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('tab', { name: /Single samples/ }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Add Clean invoice' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Select Clean invoice' }));
+    await screen.findByRole('button', { name: 'Deselect Clean invoice' });
+    fireEvent.click(screen.getByRole('tab', { name: /Your files/ }));
     await waitFor(() => expect(screen.getByText('01-clean.pdf')).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: 'Remove 01-clean.pdf' }));
 

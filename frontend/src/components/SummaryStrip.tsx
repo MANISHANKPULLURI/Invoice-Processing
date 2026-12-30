@@ -32,10 +32,10 @@ function Tile({
 }
 
 /**
- * Shows the counts across all uploaded invoices: total, approved, on hold with its amount, rejected and fraud risk.
+ * Shows the counts across all uploaded invoices, or across one selected run: total, approved, on hold with its amount, rejected and fraud risk.
  */
-export function SummaryStrip() {
-  const { data } = useDashboard();
+export function SummaryStrip({ batchId }: { batchId: string | null }) {
+  const { data } = useDashboard(batchId);
   const count = (value: number | undefined): string => (data ? String(value ?? 0) : '-');
   return (
     <section aria-label="Totals" className="grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-5">

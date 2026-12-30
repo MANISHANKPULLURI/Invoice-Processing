@@ -5,7 +5,7 @@ export interface TabItem {
 }
 
 /**
- * Shows a row of tabs where one topic is visible at a time, with the active one underlined in saffron.
+ * Shows a row of tabs where one topic is visible at a time, with the active one underlined in the accent colour.
  */
 export function Tabs({
   tabs,
@@ -22,7 +22,7 @@ export function Tabs({
     <div
       role="tablist"
       aria-label={label}
-      className="flex gap-1 overflow-x-auto border-b border-slate-200 px-3"
+      className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200 px-3"
     >
       {tabs.map((tab) => {
         const selected = tab.id === active;
@@ -43,7 +43,7 @@ export function Tabs({
           >
             {tab.label}
             {tab.badge ? (
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+              <span className="rounded-sm bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
                 {tab.badge}
               </span>
             ) : null}

@@ -26,15 +26,15 @@ export interface InvoiceFeed {
  * Loads invoices a page at a time for a search and decision filter, appending as the list is scrolled.
  */
 export function useInvoiceFeed(filters: InvoiceFilters): InvoiceFeed {
-  const { search, decision } = filters;
-  const key = `${search}|${decision}`;
+  const { search, decision, batchId } = filters;
+  const key = `${search}|${decision}|${batchId ?? ''}`;
   const [feed, setFeed] = useState<Feed>({ key: '', items: [], total: 0, page: 0, error: null });
   const [loadingMore, setLoadingMore] = useState(false);
   const busy = useRef(false);
 
   useEffect(() => {
     let active = true;
-    listInvoices({ search, decision }, 1)
+    listInvoices({ search, decision, batchId }, 1)
       .then((result) => {
         if (active) {
           setFeed({ key, items: result.items, total: result.total, page: 1, error: null });
@@ -49,7 +49,7 @@ export function useInvoiceFeed(filters: InvoiceFilters): InvoiceFeed {
     return () => {
       active = false;
     };
-  }, [key, search, decision]);
+  }, [key, search, decision, batchId]);
 
   const current = feed.key === key;
   const items = current ? feed.items : [];
@@ -62,7 +62,7 @@ export function useInvoiceFeed(filters: InvoiceFilters): InvoiceFeed {
     }
     busy.current = true;
     setLoadingMore(true);
-    listInvoices({ search, decision }, feed.page + 1)
+    listInvoices({ search, decision, batchId }, feed.page + 1)
       .then((result) => {
         setFeed((previous) =>
           previous.key === key
@@ -83,7 +83,7 @@ export function useInvoiceFeed(filters: InvoiceFilters): InvoiceFeed {
         busy.current = false;
         setLoadingMore(false);
       });
-  }, [hasMore, search, decision, feed.page, key]);
+  }, [hasMore, search, decision, batchId, feed.page, key]);
 
   return {
     items,

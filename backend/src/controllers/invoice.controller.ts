@@ -118,7 +118,8 @@ export async function downloadPdfController(
   }
   const safeName = invoice.fileName.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');
   res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `inline; filename="${safeName}"`);
+  const mode = req.query.download === '1' ? 'attachment' : 'inline';
+  res.setHeader('Content-Disposition', `${mode}; filename="${safeName}"`);
   res.send(pdf);
 }
 

@@ -29,18 +29,10 @@ describe('one shape for every control', () => {
 
     expect(btn).toContain('rounded-lg');
     expect(btn).toContain('focus:ring-accent-500');
-    for (const name of [
-      'btn-primary',
-      'btn-secondary',
-      'btn-accent',
-      'btn-soft',
-      'btn-quiet',
-      'btn-icon',
-      'badge',
-    ]) {
+    for (const name of ['btn-primary', 'btn-secondary', 'btn-quiet', 'btn-icon', 'badge']) {
       expect(css).toContain(`.${name}`);
     }
-    expect(/\.badge\s*\{[^}]*rounded-full/.test(css)).toBe(true);
+    expect(/\.badge\s*\{[^}]*rounded-sm/.test(css)).toBe(true);
   });
 
   test('the main controls are built from those classes', async () => {
@@ -55,18 +47,6 @@ describe('one shape for every control', () => {
 });
 
 describe('the same colours in light and dark mode', () => {
-  test('the lifecycle ramp is defined once and not changed for dark mode', async () => {
-    const css = await readFile(join(root, 'app', 'globals.css'), 'utf8');
-    const dark = css.slice(css.indexOf('.dark {'), css.indexOf('}', css.indexOf('.dark {')));
-
-    expect(dark).not.toContain('--stage-');
-    expect(css.match(/--stage-1:/g)?.length).toBe(1);
-    for (let index = 1; index <= 7; index += 1) {
-      expect(css).toContain(`--stage-${index}:`);
-      expect(css).toContain(`--stage-text-${index}:`);
-    }
-  });
-
   test('every hue keeps its name across modes: dark only changes lightness', async () => {
     const css = await readFile(join(root, 'app', 'globals.css'), 'utf8');
     const dark = css.slice(css.indexOf('.dark {'));
@@ -75,5 +55,23 @@ describe('the same colours in light and dark mode', () => {
     expect(new Set(families)).toEqual(
       new Set(['slate', 'emerald', 'amber', 'red', 'accent', 'brand']),
     );
+  });
+});
+
+describe('no scroll bars are drawn', () => {
+  test('the stylesheet hides scroll bars in every browser engine', async () => {
+    const css = await readFile(join(root, 'app', 'globals.css'), 'utf8');
+
+    expect(css).toContain('scrollbar-width: none');
+    expect(css).toContain('::-webkit-scrollbar');
+  });
+});
+
+describe('the page cannot be dragged sideways', () => {
+  test('the root is clipped, not just hidden, so selecting text never scrolls it', async () => {
+    const css = await readFile(join(root, 'app', 'globals.css'), 'utf8');
+
+    expect(css).toContain('overflow-x: clip');
+    expect(/html,\s*body\s*\{[^}]*overflow: clip/.test(css)).toBe(true);
   });
 });

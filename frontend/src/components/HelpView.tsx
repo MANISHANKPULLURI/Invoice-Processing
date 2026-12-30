@@ -146,7 +146,7 @@ function ChecksTopic({ focus }: { focus: string }) {
                 </h3>
                 <span className="font-mono text-xs text-slate-400">{check.code}</span>
                 <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${OUTCOME_LOOK[check.outcome]}`}
+                  className={`rounded-sm px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${OUTCOME_LOOK[check.outcome]}`}
                 >
                   {check.outcome}
                 </span>
@@ -326,7 +326,7 @@ export function HelpView() {
     <>
       <div className="flex shrink-0 flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Help</h1>
+          <h1 className="page-title text-2xl font-semibold tracking-tight text-slate-900">Help</h1>
           <p className="text-sm text-slate-600">How the app decides, and what each screen shows.</p>
         </div>
         {from && backLabel ? (
@@ -357,7 +357,7 @@ export function HelpView() {
                   >
                     <span
                       className={`flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold ${
-                        selected ? 'bg-accent-500 text-slate-900' : 'bg-slate-200 text-slate-600'
+                        selected ? 'bg-accent-500 text-white' : 'bg-slate-200 text-slate-600'
                       }`}
                     >
                       {position + 1}
@@ -375,9 +375,11 @@ export function HelpView() {
           className="flex min-h-[24rem] min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-surface lg:min-h-0"
         >
           <header className="shrink-0 border-b border-slate-200 px-5 py-4">
-            <h2 className="text-lg font-semibold text-slate-900">{topic?.title}</h2>
+            <h2 key={topicId} className="enter text-lg font-semibold text-slate-900">
+              {topic?.title}
+            </h2>
           </header>
-          <div ref={panel} className="min-h-0 flex-1 overflow-y-auto p-5">
+          <div key={topicId} ref={panel} className="enter min-h-0 flex-1 overflow-y-auto p-5">
             {topicId === 'start' ? <StartTopic /> : null}
             {topicId === 'outcomes' ? <OutcomesTopic /> : null}
             {topicId === 'checks' ? <ChecksTopic focus={hash} /> : null}

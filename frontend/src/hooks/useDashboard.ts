@@ -1,5 +1,6 @@
 'use client';
 
+import { useCallback } from 'react';
 import { getDashboard } from '../lib/api';
 import type { DashboardSummary } from '../lib/types';
 import { usePolling, type PollState } from './usePolling';
@@ -12,8 +13,9 @@ function neverDone(): boolean {
 }
 
 /**
- * Polls the dashboard counts every 4 seconds.
+ * Polls the dashboard counts every 4 seconds, for every run or for the selected one.
  */
-export function useDashboard(): PollState<DashboardSummary> {
-  return usePolling(getDashboard, neverDone, 4000);
+export function useDashboard(batchId: string | null): PollState<DashboardSummary> {
+  const load = useCallback(() => getDashboard(batchId), [batchId]);
+  return usePolling(load, neverDone, 4000);
 }

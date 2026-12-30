@@ -32,6 +32,21 @@ describe('GET /health', () => {
     expect(response.body).toEqual({ status: 'ok', redis: 'ok' });
   });
 
+  test('sends security headers and hides the framework', async () => {
+    const response = await request(app).get('/health');
+
+    expect(response.headers['x-content-type-options']).toBe('nosniff');
+    expect(response.headers['referrer-policy']).toBe('no-referrer');
+    expect(response.headers['cache-control']).toBe('no-store');
+    expect(response.headers['x-powered-by']).toBeUndefined();
+  });
+
+  test('refuses a browser call from another origin', async () => {
+    const response = await request(app).get('/health').set('Origin', 'https://evil.example');
+
+    expect(response.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
   test('returns 404 for an unknown route', async () => {
     const response = await request(app).get('/missing');
 

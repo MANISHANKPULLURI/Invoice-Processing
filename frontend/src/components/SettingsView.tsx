@@ -115,9 +115,11 @@ export function SettingsView() {
   }
 
   return (
-    <>
+    <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-4">
       <div className="shrink-0">
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Settings</h1>
+        <h1 className="page-title text-2xl font-semibold tracking-tight text-slate-900">
+          Settings
+        </h1>
         <p className="text-sm text-slate-600">
           These limits apply to every invoice checked from now on.
         </p>
@@ -126,7 +128,7 @@ export function SettingsView() {
         {loadError ? <ErrorBox message={loadError} /> : null}
         {!loaded && !loadError ? <Loading label="Loading settings..." /> : null}
         {loaded ? (
-          <div className="grid max-w-3xl gap-4 lg:max-w-4xl">
+          <div className="grid gap-4">
             <section
               aria-label="Limits"
               className="rounded-xl border border-slate-200 bg-surface p-4"
@@ -229,6 +231,6 @@ export function SettingsView() {
           </div>
         ) : null}
       </div>
-    </>
+    </div>
   );
 }

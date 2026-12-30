@@ -53,8 +53,8 @@ export function reportUrl(batchId: string): string {
 /**
  * Builds the URL of an invoice's original PDF.
  */
-export function pdfUrl(invoiceId: string): string {
-  return `${API_URL}/api/invoices/${invoiceId}/pdf`;
+export function pdfUrl(invoiceId: string, download = false): string {
+  return `${API_URL}/api/invoices/${invoiceId}/pdf${download ? '?download=1' : ''}`;
 }
 
 /**
@@ -101,15 +101,17 @@ export async function listBatches(): Promise<BatchSummary[]> {
 }
 
 /**
- * Loads the dashboard counts across all uploaded invoices.
+ * Loads the dashboard counts across all uploaded invoices, or for one run when a run id is given.
  */
-export function getDashboard(): Promise<DashboardSummary> {
-  return request<DashboardSummary>('/api/dashboard');
+export function getDashboard(batchId: string | null = null): Promise<DashboardSummary> {
+  const query = batchId === null ? '' : `?batchId=${encodeURIComponent(batchId)}`;
+  return request<DashboardSummary>(`/api/dashboard${query}`);
 }
 
 export interface InvoiceFilters {
   search: string;
   decision: string;
+  batchId: string | null;
 }
 
 /**
@@ -130,6 +132,9 @@ export function listInvoices(
   }
   if (filters.decision !== '') {
     query.set('decision', filters.decision);
+  }
+  if (filters.batchId !== null) {
+    query.set('batchId', filters.batchId);
   }
   return request<InvoicePage>(`/api/invoices?${query.toString()}`);
 }

@@ -87,9 +87,14 @@ export function InvoiceView({ invoiceId }: { invoiceId: string }) {
   const position = siblings.findIndex((item) => item.id === invoice.id);
   const before = position > 0 ? siblings[position - 1] : undefined;
   const after = position >= 0 ? siblings[position + 1] : undefined;
-  const prev: NavTarget = before
+  const prev: NavTarget | null = before
     ? { href: `/invoices/${before.id}`, label: 'Previous invoice', hint: before.fileName }
-    : { href: `/runs/${invoice.batchId}`, label: 'Run overview', hint: 'Back to the whole run' };
+    : null;
+  const all: NavTarget = {
+    href: `/runs/${invoice.batchId}`,
+    label: 'All invoices in this run',
+    hint: 'Back to the whole run',
+  };
   const next: NavTarget = after
     ? { href: `/invoices/${after.id}`, label: 'Next invoice', hint: after.fileName }
     : { href: '/runs', label: 'Dashboard', hint: 'You reached the last invoice' };
@@ -123,7 +128,7 @@ export function InvoiceView({ invoiceId }: { invoiceId: string }) {
     <>
       <div className="flex shrink-0 flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-semibold tracking-tight text-slate-900">
+          <h1 className="page-title truncate text-2xl font-semibold tracking-tight text-slate-900">
             {invoice.fields?.invoiceNumber ?? invoice.fileName}
           </h1>
           <p className="truncate text-sm text-slate-600">
@@ -160,12 +165,12 @@ export function InvoiceView({ invoiceId }: { invoiceId: string }) {
                   <div className="flex flex-wrap items-center gap-2">
                     <DecisionBadge decision={invoice.decision} />
                     {invoice.extractionSource === 'SAVED' ? (
-                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+                      <span className="rounded-sm bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
                         Saved extraction
                       </span>
                     ) : null}
                     {invoice.hasTextLayer === false ? (
-                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+                      <span className="rounded-sm bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
                         Scanned document
                       </span>
                     ) : null}
@@ -188,9 +193,9 @@ export function InvoiceView({ invoiceId }: { invoiceId: string }) {
 
               <section
                 aria-label="What to do next"
-                className="rounded-xl border border-accent-300 bg-accent-50 p-4"
+                className="rounded-xl border border-slate-200 bg-surface p-4"
               >
-                <h2 className="text-sm font-semibold text-accent-700">What to do next</h2>
+                <h2 className="text-sm font-semibold text-slate-900">What to do next</h2>
                 <p className="mt-1 text-sm leading-snug text-slate-800">
                   {invoice.nextAction ?? 'No action needed.'}
                 </p>
@@ -199,31 +204,42 @@ export function InvoiceView({ invoiceId }: { invoiceId: string }) {
           )}
           <section
             aria-label="Invoice facts"
-            className="rounded-xl border border-slate-200 bg-surface px-4 py-2"
+            className="mt-auto rounded-xl border border-slate-200 bg-surface px-4 py-2"
           >
             <Facts invoice={invoice} />
             {decided ? (
-              <div className="border-t border-slate-100 py-2">
-                <button
-                  type="button"
-                  disabled={rerunning}
-                  onClick={() => {
-                    setRerunError(null);
-                    setRerunning(true);
-                    rerunInvoice(invoice.id)
-                      .then(reload)
-                      .catch((cause: unknown) =>
-                        setRerunError(
-                          cause instanceof Error ? cause.message : 'Could not run again.',
-                        ),
-                      )
-                      .finally(() => setRerunning(false));
-                  }}
-                  className="btn btn-quiet btn-sm -ml-2"
+              <div className="flex items-center justify-between border-t border-slate-100 py-2">
+                <div>
+                  <button
+                    type="button"
+                    disabled={rerunning}
+                    onClick={() => {
+                      setRerunError(null);
+                      setRerunning(true);
+                      rerunInvoice(invoice.id)
+                        .then(reload)
+                        .catch((cause: unknown) =>
+                          setRerunError(
+                            cause instanceof Error ? cause.message : 'Could not run again.',
+                          ),
+                        )
+                        .finally(() => setRerunning(false));
+                    }}
+                    className="btn btn-quiet btn-sm -ml-2"
+                  >
+                    {rerunning ? 'Starting...' : 'Run the checks again'}
+                  </button>
+                  {rerunError ? <p className="text-xs text-red-700">{rerunError}</p> : null}
+                </div>
+                <a
+                  href={pdfUrl(invoice.id, true)}
+                  download
+                  aria-label="Download original PDF"
+                  title="Download original PDF"
+                  className="btn btn-secondary btn-icon"
                 >
-                  {rerunning ? 'Starting...' : 'Run the checks again'}
-                </button>
-                {rerunError ? <p className="text-xs text-red-700">{rerunError}</p> : null}
+                  <Icon name="download" className="h-4 w-4" />
+                </a>
               </div>
             ) : null}
           </section>
@@ -235,7 +251,8 @@ export function InvoiceView({ invoiceId }: { invoiceId: string }) {
             role="tabpanel"
             id={`panel-${active}`}
             aria-labelledby={`tab-${active}`}
-            className="min-h-0 flex-1 overflow-y-auto p-4"
+            className="enter min-h-0 flex-1 overflow-y-auto p-4"
+            key={active}
           >
             {active === 'checks' ? (
               <div className="space-y-3">
@@ -252,7 +269,7 @@ export function InvoiceView({ invoiceId }: { invoiceId: string }) {
                 </div>
                 <iframe
                   title={`Original PDF ${invoice.fileName}`}
-                  src={pdfUrl(invoice.id)}
+                  src={`${pdfUrl(invoice.id)}#toolbar=0&navpanes=0&view=FitH`}
                   className="h-[28rem] w-full rounded-lg border border-slate-200 bg-slate-100 lg:h-full"
                 />
               </div>
@@ -284,7 +301,12 @@ export function InvoiceView({ invoiceId }: { invoiceId: string }) {
         </section>
       </div>
 
-      <PageNav prev={prev} next={next} />
+      <PageNav
+        prev={prev}
+        middle={all}
+        next={next}
+        panelColumns="lg:grid-cols-[21rem_minmax(0,1fr)]"
+      />
     </>
   );
 }

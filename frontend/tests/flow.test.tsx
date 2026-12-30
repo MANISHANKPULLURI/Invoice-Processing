@@ -115,10 +115,11 @@ describe('InvoiceView previous and next invoice', () => {
     expect(screen.getByText(/invoice 2 of 3/)).toBeTruthy();
   });
 
-  test('the first invoice goes back to the run and the last one on to all runs', async () => {
+  test('every invoice links to the whole run, the first has no previous and the last goes on to the dashboard', async () => {
     const first = render(<InvoiceView invoiceId="inv-1" />);
-    const back = await screen.findByRole('link', { name: /Run overview/ });
+    const back = await screen.findByRole('link', { name: /All invoices in this run/ });
     expect(back.getAttribute('href')).toBe('/runs/batch-1');
+    expect(screen.queryByRole('link', { name: /Previous invoice/ })).toBeNull();
     first.unmount();
 
     render(<InvoiceView invoiceId="inv-3" />);

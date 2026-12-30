@@ -89,15 +89,19 @@ export function UploadForm({ nextLabel }: { nextLabel?: string }) {
   /**
    * Adds PDFs to the selection and skips files already chosen.
    */
-  function addFiles(incoming: File[]): void {
-    const next = [...files];
-    for (const file of incoming) {
-      if (!next.some((item) => item.name === file.name && item.size === file.size)) {
-        next.push(file);
+  function addFiles(incoming: File[], showFiles = true): void {
+    setFiles((current) => {
+      const next = [...current];
+      for (const file of incoming) {
+        if (!next.some((item) => item.name === file.name && item.size === file.size)) {
+          next.push(file);
+        }
       }
+      return next.slice(0, MAX_FILES);
+    });
+    if (showFiles) {
+      setTab('files');
     }
-    setFiles(next.slice(0, MAX_FILES));
-    setTab('files');
   }
 
   /**
@@ -118,11 +122,15 @@ export function UploadForm({ nextLabel }: { nextLabel?: string }) {
   }
 
   /**
-   * Downloads a bundled sample and adds it to the selection.
+   * Selects a bundled sample, or removes it when it is already selected, without leaving the sample list.
    */
-  async function addSample(fileName: string): Promise<void> {
+  async function toggleSample(fileName: string): Promise<void> {
+    if (files.some((file) => file.name === fileName)) {
+      setFiles((current) => current.filter((file) => file.name !== fileName));
+      return;
+    }
     try {
-      addFiles([await fetchSampleFile(fileName)]);
+      addFiles([await fetchSampleFile(fileName)], false);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not load the sample.');
     }
@@ -171,7 +179,7 @@ export function UploadForm({ nextLabel }: { nextLabel?: string }) {
       <div className="flex min-h-0 flex-col gap-3 lg:overflow-y-auto">
         <section
           aria-labelledby="who-heading"
-          className="rounded-xl border border-slate-200 bg-surface p-3.5"
+          className="rounded-xl border border-slate-200 bg-surface p-4"
         >
           <h2 id="who-heading" className="text-sm font-semibold text-slate-900">
             Who is submitting
@@ -199,7 +207,7 @@ export function UploadForm({ nextLabel }: { nextLabel?: string }) {
 
         <section
           aria-labelledby="choose-heading"
-          className="rounded-xl border border-slate-200 bg-surface p-3.5"
+          className="rounded-xl border border-slate-200 bg-surface p-4"
         >
           <h2 id="choose-heading" className="text-sm font-semibold text-slate-900">
             Choose invoices
@@ -222,7 +230,7 @@ export function UploadForm({ nextLabel }: { nextLabel?: string }) {
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="btn btn-primary mt-2"
+              className="btn btn-secondary mt-2"
             >
               Choose files
             </button>
@@ -243,7 +251,7 @@ export function UploadForm({ nextLabel }: { nextLabel?: string }) {
 
         <section
           aria-labelledby="run-heading"
-          className="rounded-xl border border-slate-200 bg-surface p-3.5"
+          className="mt-auto rounded-xl border border-slate-200 bg-surface p-4"
         >
           <h2 id="run-heading" className="text-sm font-semibold text-slate-900">
             Run
@@ -277,7 +285,8 @@ export function UploadForm({ nextLabel }: { nextLabel?: string }) {
           role="tabpanel"
           id={`panel-${tab}`}
           aria-labelledby={`tab-${tab}`}
-          className="min-h-0 flex-1 overflow-y-auto"
+          className="enter min-h-0 flex-1 overflow-y-auto"
+          key={tab}
         >
           {tab === 'files' ? (
             files.length === 0 ? (
@@ -297,31 +306,43 @@ export function UploadForm({ nextLabel }: { nextLabel?: string }) {
           ) : null}
 
           {tab === 'samples' ? (
-            <ul className="divide-y divide-slate-100">
-              {samples.map((sample) => {
-                const info = SAMPLE_INFO[sample.fileName];
-                const added = addedNames.has(sample.fileName);
-                return (
-                  <li key={sample.fileName} className="flex items-center gap-3 px-4 py-3">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-slate-900">
-                        {info?.title ?? sample.fileName}
-                      </p>
-                      <p className="text-xs text-slate-500">{info?.text ?? 'Sample invoice'}</p>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={added}
-                      onClick={() => void addSample(sample.fileName)}
-                      aria-label={`Add ${info?.title ?? sample.fileName}`}
-                      className="btn btn-secondary btn-sm shrink-0"
-                    >
-                      {added ? 'Added' : 'Add'}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <>
+              <p className="border-b border-slate-100 px-4 py-2 text-xs text-slate-600">
+                Select as many as you like, then press Run on the left. {addedNames.size} selected.
+              </p>
+              <ul className="divide-y divide-slate-100">
+                {samples.map((sample) => {
+                  const info = SAMPLE_INFO[sample.fileName];
+                  const added = addedNames.has(sample.fileName);
+                  return (
+                    <li key={sample.fileName} className="flex items-center gap-3 px-4 py-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold text-slate-900">
+                          {info?.title ?? sample.fileName}
+                        </p>
+                        <p className="text-xs text-slate-500">{info?.text ?? 'Sample invoice'}</p>
+                      </div>
+                      <button
+                        type="button"
+                        aria-pressed={added}
+                        onClick={() => void toggleSample(sample.fileName)}
+                        aria-label={`${added ? 'Deselect' : 'Select'} ${info?.title ?? sample.fileName}`}
+                        className={`btn btn-sm w-28 shrink-0 ${added ? 'btn-primary' : 'btn-secondary'}`}
+                      >
+                        {added ? (
+                          <>
+                            <Icon name="check" className="h-4 w-4" />
+                            Selected
+                          </>
+                        ) : (
+                          'Select'
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
           ) : null}
 
           {tab === 'mixes' ? (
@@ -346,7 +367,7 @@ export function UploadForm({ nextLabel }: { nextLabel?: string }) {
                       disabled={!detailsReady || busy}
                       onClick={() => void startSampleRun(set.count)}
                       aria-label={`Start ${set.title} - ${set.count} invoices`}
-                      className="btn btn-accent shrink-0"
+                      className="btn btn-primary shrink-0"
                     >
                       Start
                     </button>

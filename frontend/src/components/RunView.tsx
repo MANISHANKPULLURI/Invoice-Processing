@@ -10,7 +10,7 @@ import { DecisionBadge } from './DecisionBadge';
 import { HelpLink } from './HelpLink';
 import { Icon } from './Icon';
 import { PageNav } from './PageNav';
-import { StageDots } from './StageDots';
+import { StageBar } from './StageBar';
 import { ErrorBox, Loading } from './StatusMessage';
 
 /**
@@ -32,8 +32,8 @@ function firstToOpen(invoices: Invoice[]): Invoice | null {
 function RunRow({ invoice }: { invoice: Invoice }) {
   const done = invoice.status === 'DECIDED';
   const body = (
-    <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 px-4 py-3 sm:grid-cols-[auto_minmax(0,1fr)_7rem_7.5rem]">
-      <StageDots invoice={invoice} />
+    <div className="grid grid-cols-[5rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 px-4 py-3 sm:grid-cols-[5rem_minmax(0,1fr)_7rem_7.5rem]">
+      <StageBar invoice={invoice} />
       <div className="min-w-0">
         <p className="truncate text-sm font-semibold text-slate-900">{invoice.fileName}</p>
         <p className="truncate text-xs text-slate-500" title={invoice.reason ?? undefined}>
@@ -123,7 +123,7 @@ export function RunView({ batchId }: { batchId: string }) {
     <>
       <div className="flex shrink-0 flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+          <h1 className="page-title text-2xl font-semibold tracking-tight text-slate-900">
             {finished ? 'Run complete' : 'Run in progress'}
           </h1>
           <p className="text-sm text-slate-600">
@@ -174,9 +174,14 @@ export function RunView({ batchId }: { batchId: string }) {
             <HelpLink topic="outcomes">What do these outcomes mean?</HelpLink>
           </p>
           {finished ? (
-            <a href={reportUrl(batchId)} className="btn btn-secondary mt-4 w-full">
-              <Icon name="file" className="h-4 w-4" />
-              Download PDF report
+            <a
+              href={reportUrl(batchId)}
+              download
+              aria-label="Download PDF report"
+              title="Download PDF report"
+              className="btn btn-secondary btn-icon mt-4"
+            >
+              <Icon name="download" className="h-4 w-4" />
             </a>
           ) : null}
         </section>
@@ -185,8 +190,8 @@ export function RunView({ batchId }: { batchId: string }) {
           aria-label="Invoices in this run"
           className="flex min-h-[20rem] min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-surface lg:min-h-0"
         >
-          <div className="hidden shrink-0 grid-cols-[auto_minmax(0,1fr)_7rem_7.5rem] gap-x-4 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-medium text-slate-500 sm:grid">
-            <span className="w-[3.1rem]">Stages</span>
+          <div className="hidden shrink-0 grid-cols-[5rem_minmax(0,1fr)_7rem_7.5rem] gap-x-4 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-medium text-slate-500 sm:grid">
+            <span>Stage</span>
             <span>Invoice and reason</span>
             <span className="text-right">Total</span>
             <span className="text-right">Decision</span>

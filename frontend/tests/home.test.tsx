@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import HomePage from '../src/app/page';
 
 describe('HomePage', () => {
@@ -24,13 +24,26 @@ describe('HomePage', () => {
     expect(screen.getByRole('button', { name: /Switch to (dark|light) mode/ })).toBeTruthy();
   });
 
+  test('links straight to the Dashboard from the top bar', () => {
+    render(<HomePage />);
+
+    expect(screen.getByRole('link', { name: 'Dashboard' }).getAttribute('href')).toBe('/runs');
+  });
+
   test('puts the brand at the left corner of a full-width bar', () => {
     render(<HomePage />);
 
     const bar = screen.getByRole('navigation', { name: 'Main' });
     expect(bar.className).toContain('w-full');
     expect(bar.className).not.toContain('max-w-6xl');
-    expect(bar.firstElementChild?.getAttribute('href')).toBe('/');
+    expect(bar.firstElementChild?.querySelector('a')?.getAttribute('href')).toBe('/');
+  });
+
+  test('says under the brand who the app is built for', () => {
+    render(<HomePage />);
+
+    expect(screen.getByText('Zamp AI')).toBeTruthy();
+    expect(screen.getByText('Built for')).toBeTruthy();
   });
 
   test('states only facts about the app and gives one way forward', () => {
@@ -38,7 +51,8 @@ describe('HomePage', () => {
 
     expect(screen.getByText('checks on every invoice')).toBeTruthy();
     expect(screen.getByText('PDFs in one run')).toBeTruthy();
-    expect(screen.getByText('outcomes: approve, hold, reject')).toBeTruthy();
+    expect(screen.getByRole('list', { name: 'Outcomes' })).toBeTruthy();
+    expect(screen.getByText('Ready for payment')).toBeTruthy();
     expect(screen.queryByText(/400 vendor invoices/)).toBeNull();
     expect(screen.queryByText(/You are an accounts payable analyst/)).toBeNull();
     const next = screen.getByRole('link', { name: /Upload invoices/ });
@@ -51,42 +65,18 @@ describe('HomePage', () => {
     const { container } = render(<HomePage />);
 
     const page = container.firstElementChild as HTMLElement;
-    expect(page.className).toContain('tall:h-dvh');
+    expect(page.className).toContain('tall:h-full');
     expect(page.className).toContain('tall:overflow-clip');
   });
 
-  test('lists all seven stages as numbered buttons', () => {
+  test('lists the seven steps and who does each one', () => {
     render(<HomePage />);
 
-    const steps = ['Upload', 'Read', 'Extract', 'Validate', 'Match', 'Decide', 'Review'];
-    for (const [index, step] of steps.entries()) {
-      const button = screen.getByRole('button', { name: new RegExp(`^${step}:`) });
-      expect(button.textContent).toBe(String(index + 1));
+    expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(7);
+    for (const step of ['Upload', 'Read', 'Extract', 'Validate', 'Match', 'Decide', 'Review']) {
+      expect(screen.getAllByText(step, { exact: false })[0]).toBeTruthy();
     }
-  });
-
-  test('shows an invoice in the middle of the ring instead of a person', () => {
-    const { container } = render(<HomePage />);
-
-    expect(container.querySelector('foreignObject svg')).not.toBeNull();
-    expect(container.querySelector('foreignObject .scan-line')).not.toBeNull();
-    expect(container.querySelectorAll('svg path.ring-seg').length).toBe(7);
-  });
-
-  test('explains the stage you pick and who does it', () => {
-    render(<HomePage />);
-
-    fireEvent.click(screen.getByRole('button', { name: /^Extract:/ }));
-
-    expect(screen.getAllByText('Step 3 of 7').length).toBeGreaterThan(0);
-    expect(screen.getByText('Done by AI')).toBeTruthy();
-    expect(screen.getByText(/It never decides/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: /^Extract:/ }).getAttribute('aria-pressed')).toBe(
-      'true',
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: /^Review:/ }));
-
-    expect(screen.getByText('Done by A person')).toBeTruthy();
+    expect(screen.getAllByText(/never makes the decision/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('A person').length).toBeGreaterThan(0);
   });
 });

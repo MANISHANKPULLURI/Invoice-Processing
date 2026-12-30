@@ -71,7 +71,7 @@ export async function downloadBatchReportController(
   res: Response,
 ): Promise<void> {
   const detail = await getBatchDetail(context, routeParam(req, 'id'));
-  const pdf = await buildBatchReport(detail);
+  const pdf = await buildBatchReport(detail, await context.repos.vendors.list());
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader(
     'Content-Disposition',

@@ -55,11 +55,11 @@ function FeedRow({ invoice }: { invoice: Invoice }) {
 /**
  * Lists every uploaded invoice with a search box and decision filters, loading more as you scroll.
  */
-export function InvoiceFeed() {
+export function InvoiceFeed({ batchId }: { batchId: string | null }) {
   const [text, setText] = useState('');
   const [decision, setDecision] = useState('');
   const search = useDebounced(text.trim());
-  const feed = useInvoiceFeed({ search, decision });
+  const feed = useInvoiceFeed({ search, decision, batchId });
   const marker = useEndOfList(feed.loadMore, feed.hasMore);
   const filtered = search !== '' || decision !== '';
 

@@ -6,9 +6,9 @@ import { AppNav } from './AppNav';
  */
 export function PageShell({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col tall:h-dvh tall:overflow-clip">
+    <div className="flex min-h-dvh flex-col tall:min-h-0 tall:h-full tall:overflow-clip">
       <AppNav />
-      <main className="flex min-h-0 w-full flex-1 flex-col gap-4 px-5 py-5 sm:px-8">
+      <main className="flex min-h-0 w-full flex-1 flex-col gap-5 px-5 pt-5 pb-6 sm:px-8">
         {children}
       </main>
     </div>

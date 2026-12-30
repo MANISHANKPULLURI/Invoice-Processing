@@ -9,10 +9,12 @@ export default function SettingsPage() {
   return (
     <PageShell>
       <SettingsView />
-      <PageNav
-        prev={{ href: '/', label: 'Home' }}
-        next={{ href: '/upload', label: 'Upload invoices' }}
-      />
+      <div className="mx-auto w-full max-w-3xl">
+        <PageNav
+          prev={{ href: '/', label: 'Home' }}
+          next={{ href: '/upload', label: 'Upload invoices' }}
+        />
+      </div>
     </PageShell>
   );
 }

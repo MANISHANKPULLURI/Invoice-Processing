@@ -296,6 +296,14 @@ describe('InvoiceView review and re-run', () => {
     expect(screen.queryByRole('button', { name: 'Review this invoice' })).toBeNull();
   });
 
+  test('offers the original PDF as a download', async () => {
+    serve(build());
+    render(<InvoiceView invoiceId="inv-1" />);
+
+    const link = await screen.findByRole('link', { name: 'Download original PDF' });
+    expect(link.getAttribute('href')).toContain('/api/invoices/inv-1/pdf?download=1');
+  });
+
   test('runs the checks again on request', async () => {
     const backend = serve(build());
     render(<InvoiceView invoiceId="inv-1" />);
@@ -345,7 +353,7 @@ describe('Review queue', () => {
       fraud: 1,
     };
 
-    render(<ReviewQueueList />);
+    render(<ReviewQueueList batchId={null} />);
 
     const first = await screen.findByRole('link', { name: /SIT-220/ });
     expect(first.getAttribute('href')).toBe('/invoices/inv-9');
@@ -359,7 +367,7 @@ describe('Review queue', () => {
   test('says when nothing is waiting', async () => {
     fetchState.queue = { items: [], total: 0, fraud: 0 };
 
-    render(<ReviewQueueList />);
+    render(<ReviewQueueList batchId={null} />);
 
     expect(await screen.findByText('Nothing is waiting for review')).toBeTruthy();
   });

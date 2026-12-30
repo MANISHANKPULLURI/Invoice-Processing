@@ -3,14 +3,24 @@
 import Link from 'next/link';
 import { useReviewQueue } from '../hooks/useReviewQueue';
 import { formatPaise } from '../lib/format';
+import type { ReviewQueue } from '../lib/types';
 import { Icon } from './Icon';
 import { ErrorBox, Loading } from './StatusMessage';
 
 /**
+ * Keeps only the queue items that belong to one run.
+ */
+function scoped(queue: ReviewQueue, batchId: string): ReviewQueue {
+  const items = queue.items.filter((item) => item.batchId === batchId);
+  return { items, total: items.length, fraud: items.filter((item) => item.fraud).length };
+}
+
+/**
  * Lists the held invoices waiting for a person, fraud risks first and then the oldest.
  */
-export function ReviewQueueList() {
-  const { data, error, loading, reload } = useReviewQueue();
+export function ReviewQueueList({ batchId }: { batchId: string | null }) {
+  const { data: all, error, loading, reload } = useReviewQueue();
+  const data = all && batchId !== null ? scoped(all, batchId) : all;
 
   if (loading && data === null) {
     return <Loading label="Loading the review queue..." />;

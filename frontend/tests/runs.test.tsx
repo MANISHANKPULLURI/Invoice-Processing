@@ -60,6 +60,20 @@ describe('Runs page', () => {
     expect(links).toContain('/runs/run-live');
     expect(links).toContain('/runs/run-done');
   });
+
+  test('offers a report download beside every run', async () => {
+    fetchState.runs = [running, finished];
+    render(<RunsPage />);
+
+    const downloads = await screen.findAllByRole('link', { name: /Download report for the run/ });
+    expect(downloads.length).toBe(2);
+    expect(downloads.map((link) => link.getAttribute('href'))).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('/api/batches/run-live/report'),
+        expect.stringContaining('/api/batches/run-done/report'),
+      ]),
+    );
+  });
 });
 
 describe('AppNav run shortcut', () => {

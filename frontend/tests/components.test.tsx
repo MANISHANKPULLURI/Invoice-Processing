@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { CheckList } from '../src/components/CheckList';
 import { DecisionBadge } from '../src/components/DecisionBadge';
 import { EmailDraftBox } from '../src/components/EmailDraftBox';
@@ -65,23 +65,21 @@ describe('CheckList', () => {
     expect(screen.getByText('Account 100000000005')).toBeTruthy();
   });
 
-  test('folds passed checks away until you ask for them', () => {
+  test('lists every check at once, failures first, with the totals', () => {
     render(<CheckList checks={checks} />);
 
-    expect(screen.queryByText('The numbers add up')).toBeNull();
-    const toggle = screen.getByRole('button', { name: /Show 1 passed checks/ });
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-
-    fireEvent.click(toggle);
-
     expect(screen.getByText('The numbers add up')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Hide 1 passed checks/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /passed checks/ })).toBeNull();
+    expect(screen.getByText(/1 failed, 1 skipped, 1 passed, 3 in total/)).toBeTruthy();
+    const titles = screen.getAllByRole('listitem').map((item) => item.textContent ?? '');
+    expect(titles[0]).toContain('Bank account matches our records');
+    expect(titles[2]).toContain('The numbers add up');
   });
 
   test('says so when every check passed', () => {
     render(<CheckList checks={[checks[2] as CheckResult]} />);
 
-    expect(screen.getByText('Every check passed.')).toBeTruthy();
+    expect(screen.getByText(/Every check passed/)).toBeTruthy();
   });
 });
 

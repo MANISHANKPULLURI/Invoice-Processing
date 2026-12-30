@@ -750,7 +750,14 @@ describe('batch pipeline', () => {
       { fileName: 'report-fraud.pdf', buffer: fraud },
       { fileName: 'report-dup.pdf', buffer: rejected },
     ]);
-    await waitForBatch(harness.app, batchId, 3);
+    const finished = await waitForBatch(harness.app, batchId, 3);
+
+    const original = invoiceByFile(finished, 'report-ok.pdf');
+    const inline = await request(harness.app).get(`/api/invoices/${original.id}/pdf`);
+    expect(inline.headers['content-disposition']).toContain('inline');
+    const attached = await request(harness.app).get(`/api/invoices/${original.id}/pdf?download=1`);
+    expect(attached.headers['content-disposition']).toContain('attachment');
+    expect(attached.headers['content-disposition']).toContain('report-ok.pdf');
 
     const response = await request(harness.app)
       .get(`/api/batches/${batchId}/report`)
@@ -768,12 +775,18 @@ describe('batch pipeline', () => {
     expect(reading.hasTextLayer).toBe(true);
     for (const expected of [
       'Invoice batch report',
-      'Approve: 1',
-      'Hold: 1',
-      'Reject: 1',
+      '1. Run details',
+      '2. Summary',
+      '3. Vendor records',
+      '4. Invoice register',
+      '5. Invoice details',
+      'Zamp AI',
+      'Approved vendor on file',
+      'Correction requested',
       'report-ok.pdf',
       'report-fraud.pdf',
-      'Held and rejected invoices',
+      'Failed checks',
+      'Next action',
       'BANK_MISMATCH',
       'DUPLICATE',
       'Rs 29,500.00',
@@ -1055,6 +1068,11 @@ describe('API', () => {
       fraudHolds: 1,
       batches: 1,
     });
+
+    const onlyRun = await request(harness.app).get(`/api/dashboard?batchId=${batchId}`);
+    expect(onlyRun.body).toMatchObject({ totalInvoices: 1, batches: 1, fraudHolds: 1 });
+    const otherRun = await request(harness.app).get('/api/dashboard?batchId=does-not-exist');
+    expect(otherRun.body).toMatchObject({ totalInvoices: 0, batches: 0, fraudHolds: 0 });
 
     const uploadedOnly = await request(harness.app).get('/api/invoices?uploaded=true');
     const uploadedBody = z

@@ -18,7 +18,7 @@ export function DecisionBadge({ decision }: { decision: Outcome | null }) {
   const look = decision === null ? null : LOOK[decision];
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${
+      className={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${
         look?.pill ?? 'bg-slate-100 text-slate-600 ring-slate-500/20'
       }`}
     >

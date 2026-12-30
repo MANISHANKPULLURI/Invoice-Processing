@@ -74,6 +74,8 @@ describe('Dashboard totals', () => {
     fetchState.invoices = [];
     fetchState.invoiceUrls = [];
     fetchState.dashboard = emptyDashboard;
+    fetchState.runDashboard = emptyDashboard;
+    fetchState.dashboardUrls = [];
   });
 
   afterEach(() => {
@@ -186,5 +188,110 @@ describe('Dashboard invoice list', () => {
     expect(await screen.findByText('Showing 25 of 25 invoices')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
     expect(fetchState.invoiceUrls.some((url) => url.includes('page=2'))).toBe(true);
+  });
+});
+
+const runOne = {
+  id: 'run-1',
+  submitterName: 'Asha Rao',
+  submitterEmail: 'asha@company.example',
+  createdAt: '2026-12-29T10:00:00.000Z',
+  totalInvoices: 4,
+  decided: 4,
+  pending: 0,
+  approved: 1,
+  held: 2,
+  rejected: 1,
+  amountOnHoldPaise: 590000,
+  complete: true,
+};
+
+describe('Dashboard run selection', () => {
+  beforeEach(() => {
+    fetchState.runs = [runOne];
+    fetchState.dashboard = summary;
+    fetchState.runDashboard = {
+      totalInvoices: 4,
+      pending: 0,
+      byDecision: { APPROVE: 1, HOLD: 2, REJECT: 1, CORRECTION_REQUESTED: 0 },
+      amountOnHoldPaise: 590000,
+      fraudHolds: 0,
+      batches: 1,
+    };
+    fetchState.invoices = [];
+    fetchState.invoiceUrls = [];
+    fetchState.dashboardUrls = [];
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  test("pressing a run shows that run's figures and pressing it again shows all runs", async () => {
+    render(<RunsPage />);
+
+    const totals = await screen.findByRole('region', { name: 'Totals' });
+    await waitFor(() => expect(within(totals).getByText('20')).toBeTruthy());
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Show figures for the run from Asha/ }),
+    );
+
+    await waitFor(() => expect(within(totals).getByText('\u20B95,900.00')).toBeTruthy());
+    expect(fetchState.dashboardUrls.some((url) => url.includes('batchId=run-1'))).toBe(true);
+    expect(screen.getByText(/Showing figures for the run from Asha Rao/)).toBeTruthy();
+    expect(window.location.pathname).not.toContain('/runs/run-1');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show all runs' }));
+
+    await waitFor(() => expect(within(totals).getByText('20')).toBeTruthy());
+    expect(screen.queryByText(/Showing figures for the run/)).toBeNull();
+  });
+
+  test('View results opens the run and the invoice list follows the selected run', async () => {
+    render(<RunsPage />);
+
+    const view = await screen.findByRole('link', { name: /View results of the run from Asha/ });
+    expect(view.getAttribute('href')).toBe('/runs/run-1');
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Show figures for the run from Asha/ }),
+    );
+    fireEvent.click(screen.getByRole('tab', { name: /All invoices/ }));
+
+    await waitFor(() =>
+      expect(fetchState.invoiceUrls.some((url) => url.includes('batchId=run-1'))).toBe(true),
+    );
+  });
+});
+
+describe('Dashboard selection is cleared by a click on plain space', () => {
+  beforeEach(() => {
+    fetchState.runs = [runOne];
+    fetchState.dashboard = summary;
+    fetchState.runDashboard = summary;
+    fetchState.invoices = [];
+    fetchState.invoiceUrls = [];
+    fetchState.dashboardUrls = [];
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  test('clicking the heading brings back the figures for every run, but pressing a tab keeps the run', async () => {
+    render(<RunsPage />);
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Show figures for the run from Asha/ }),
+    );
+    expect(await screen.findByText(/Showing figures for the run from Asha Rao/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('tab', { name: /All invoices/ }));
+    expect(screen.getByText(/Showing figures for the run from Asha Rao/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('heading', { level: 1, name: 'Dashboard' }));
+
+    await waitFor(() => expect(screen.queryByText(/Showing figures for the run/)).toBeNull());
   });
 });
