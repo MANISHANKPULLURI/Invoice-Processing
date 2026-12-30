@@ -6,6 +6,7 @@ import { useInvoice } from '../hooks/useInvoice';
 import { pdfUrl, rerunInvoice } from '../lib/api';
 import { buildEmailDraft } from '../lib/email';
 import { formatPaise, formatTime } from '../lib/format';
+import { CHECK_INFO } from '../lib/labels';
 import type { Invoice, Outcome } from '../lib/types';
 import { CheckList } from './CheckList';
 import { DecisionBadge } from './DecisionBadge';
@@ -13,7 +14,6 @@ import { EmailDraftBox } from './EmailDraftBox';
 import { FieldsTable } from './FieldsTable';
 import { HelpLink } from './HelpLink';
 import { Icon } from './Icon';
-import { JourneyBar } from './JourneyBar';
 import { PageNav, type NavTarget } from './PageNav';
 import { ReviewPanel } from './ReviewPanel';
 import { StageTrack } from './StageTrack';
@@ -47,6 +47,18 @@ function Facts({ invoice }: { invoice: Invoice }) {
       ))}
     </dl>
   );
+}
+
+/**
+ * Gives a short plain reason: the names of the failed checks, or the stored reason when none failed.
+ */
+function summarize(invoice: Invoice): string {
+  const failed = invoice.checks.filter((check) => check.status === 'FAIL');
+  if (failed.length === 0) {
+    return invoice.reason ?? '';
+  }
+  const names = failed.map((check) => CHECK_INFO[check.code]?.title ?? check.code);
+  return `${failed.length === 1 ? '1 check' : `${failed.length} checks`} failed: ${names.join(', ')}.`;
 }
 
 /**
@@ -119,10 +131,6 @@ export function InvoiceView({ invoiceId }: { invoiceId: string }) {
             {position >= 0 ? ` - invoice ${position + 1} of ${siblings.length}` : ''}
           </p>
         </div>
-        <JourneyBar
-          current={3}
-          links={['/', '/upload', `/runs/${invoice.batchId}`, `/invoices/${invoice.id}`]}
-        />
       </div>
 
       {error ? <ErrorBox message={error} /> : null}
@@ -163,7 +171,7 @@ export function InvoiceView({ invoiceId }: { invoiceId: string }) {
                     ) : null}
                   </div>
                 </div>
-                <p className="mt-3 text-sm leading-snug text-slate-800">{invoice.reason}</p>
+                <p className="mt-3 text-sm leading-snug text-slate-800">{summarize(invoice)}</p>
                 <p className="mt-2">
                   <HelpLink topic="outcomes">What do approve, hold and reject mean?</HelpLink>
                 </p>
@@ -231,10 +239,6 @@ export function InvoiceView({ invoiceId }: { invoiceId: string }) {
           >
             {active === 'checks' ? (
               <div className="space-y-3">
-                <p className="text-sm text-slate-600">
-                  Each check asks one question. FAIL means there is a problem, and SKIPPED means the
-                  information needed was not available.
-                </p>
                 <CheckList checks={invoice.checks} />
               </div>
             ) : null}

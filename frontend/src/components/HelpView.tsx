@@ -336,7 +336,7 @@ export function HelpView() {
         ) : null}
       </div>
 
-      <div className="grid min-h-0 flex-1 gap-5 lg:grid-cols-[15rem_minmax(0,1fr)]">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[15rem_minmax(0,1fr)]">
         <nav
           aria-label="Help topics"
           className="rounded-xl border border-slate-200 bg-surface p-2 lg:self-start"

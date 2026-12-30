@@ -9,7 +9,6 @@ import type { Invoice } from '../lib/types';
 import { DecisionBadge } from './DecisionBadge';
 import { HelpLink } from './HelpLink';
 import { Icon } from './Icon';
-import { JourneyBar } from './JourneyBar';
 import { PageNav } from './PageNav';
 import { StageDots } from './StageDots';
 import { ErrorBox, Loading } from './StatusMessage';
@@ -132,15 +131,9 @@ export function RunView({ batchId }: { batchId: string }) {
             {data.submitterName}.{finished ? '' : ' You can leave this page. The run keeps going.'}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Link href="/runs" className="btn btn-secondary btn-sm">
-            Dashboard
-          </Link>
-          <JourneyBar
-            current={2}
-            links={['/', '/upload', `/runs/${batchId}`, target ? `/invoices/${target.id}` : null]}
-          />
-        </div>
+        <Link href="/runs" className="btn btn-secondary btn-sm">
+          Dashboard
+        </Link>
       </div>
 
       {error ? <ErrorBox message={error} /> : null}

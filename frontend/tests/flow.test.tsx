@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { InvoiceView } from '../src/components/InvoiceView';
-import { JourneyBar } from '../src/components/JourneyBar';
 import { PageNav } from '../src/components/PageNav';
 import type { Invoice } from '../src/lib/types';
 
@@ -71,20 +70,6 @@ function serve(): void {
     return Promise.resolve(new Response('{}', { status: 404 }));
   }) as unknown as typeof fetch;
 }
-
-describe('JourneyBar', () => {
-  afterEach(cleanup);
-
-  test('marks finished steps, the current step and later steps', () => {
-    render(<JourneyBar current={2} links={['/', '/upload', '/runs/r1', null]} />);
-
-    expect(screen.getByRole('link', { name: /Learn/ }).getAttribute('href')).toBe('/');
-    expect(screen.getByRole('link', { name: /Upload/ }).getAttribute('href')).toBe('/upload');
-    expect(screen.queryByRole('link', { name: /Run/ })).toBeNull();
-    expect(screen.getByText('Run').closest('[aria-current="step"]')).not.toBeNull();
-    expect(screen.queryByRole('link', { name: /Result/ })).toBeNull();
-  });
-});
 
 describe('PageNav', () => {
   afterEach(cleanup);

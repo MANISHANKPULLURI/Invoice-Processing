@@ -41,7 +41,7 @@ describe('HomePage', () => {
     expect(screen.getByText('outcomes: approve, hold, reject')).toBeTruthy();
     expect(screen.queryByText(/400 vendor invoices/)).toBeNull();
     expect(screen.queryByText(/You are an accounts payable analyst/)).toBeNull();
-    const next = screen.getByRole('link', { name: /Next Upload invoices/ });
+    const next = screen.getByRole('link', { name: /Upload invoices/ });
     expect(next.getAttribute('href')).toBe('/upload');
     expect(screen.queryByRole('link', { name: /Previous/ })).toBeNull();
     expect(screen.queryByRole('link', { name: /View past runs/ })).toBeNull();
@@ -88,12 +88,5 @@ describe('HomePage', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Review:/ }));
 
     expect(screen.getByText('Done by A person')).toBeTruthy();
-  });
-
-  test('shows where you are in the four screens', () => {
-    render(<HomePage />);
-
-    expect(screen.getByRole('list', { name: 'Where you are' })).toBeTruthy();
-    expect(screen.getByText('Learn').closest('[aria-current]')).not.toBeNull();
   });
 });

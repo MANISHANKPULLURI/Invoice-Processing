@@ -1,7 +1,7 @@
+import Link from 'next/link';
 import { AppNav } from '../components/AppNav';
-import { JourneyBar } from '../components/JourneyBar';
 import { Lifecycle } from '../components/Lifecycle';
-import { PageNav } from '../components/PageNav';
+import { Icon } from '../components/Icon';
 
 const FACTS = [
   { value: '15', label: 'checks on every invoice', tint: 'bg-slate-50 border-slate-200' },
@@ -16,11 +16,8 @@ export default function HomePage() {
   return (
     <div className="flex min-h-dvh flex-col tall:h-dvh tall:overflow-clip">
       <AppNav minimal />
-      <main className="mx-auto flex w-full max-w-6xl min-h-0 flex-1 flex-col gap-8 px-4 py-6 sm:px-6 lg:grid lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)] lg:items-center lg:gap-12 lg:py-6">
-        <section className="mx-auto w-full max-w-md space-y-5 text-center">
-          <div className="flex justify-center">
-            <JourneyBar current={0} links={['/', null, null, null]} />
-          </div>
+      <main className="flex w-full min-h-0 flex-1 flex-col gap-8 px-5 py-6 sm:px-8 lg:grid lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)] lg:items-center lg:gap-12 lg:py-6">
+        <section className="w-full max-w-md space-y-5 text-left lg:-mt-16">
           <div className="space-y-3">
             <h1 className="text-3xl leading-tight font-semibold tracking-tight text-slate-900 sm:text-4xl">
               Check every vendor invoice before you pay it
@@ -40,9 +37,10 @@ export default function HomePage() {
             ))}
           </ul>
 
-          <div className="mx-auto w-fit">
-            <PageNav next={{ href: '/upload', label: 'Upload invoices', hint: 'Step 2' }} />
-          </div>
+          <Link href="/upload" className="btn btn-primary">
+            Upload invoices
+            <Icon name="arrow-right" className="h-4 w-4" />
+          </Link>
         </section>
 
         <section

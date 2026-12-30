@@ -126,7 +126,7 @@ export function SettingsView() {
         {loadError ? <ErrorBox message={loadError} /> : null}
         {!loaded && !loadError ? <Loading label="Loading settings..." /> : null}
         {loaded ? (
-          <div className="grid max-w-3xl gap-4">
+          <div className="grid max-w-3xl gap-4 lg:max-w-4xl">
             <section
               aria-label="Limits"
               className="rounded-xl border border-slate-200 bg-surface p-4"
