@@ -582,6 +582,21 @@ describe('PO_INVALID', () => {
 });
 
 describe('ITEM_MISMATCH', () => {
+  test('matches an item whose punctuation and word order differ from the PO', () => {
+    const result = runDecision(
+      makeContext(
+        {},
+        {
+          lineItems: [
+            { description: 'Chair, Office.', quantity: 10, unitRate: 500000, amount: 5000000 },
+          ],
+        },
+      ),
+    );
+
+    expect(getCheck(result, 'ITEM_MISMATCH').status).toBe('PASS');
+  });
+
   test('holds an item that is not on the PO', () => {
     const result = runDecision(
       makeContext(

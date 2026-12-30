@@ -16,6 +16,14 @@ export function normalizeText(value: string): string {
 }
 
 /**
+ * Lowercases text, drops punctuation and sorts the words so word order and symbols do not matter.
+ */
+export function normalizeItemName(value: string): string {
+  const words = value.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+  return [...words].sort().join(' ');
+}
+
+/**
  * Uppercases a GSTIN and removes spaces.
  */
 export function normalizeGstin(value: string): string {

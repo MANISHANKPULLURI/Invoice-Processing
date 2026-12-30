@@ -1,5 +1,5 @@
 import { formatPaise } from '../utils/money';
-import { normalizeText } from '../utils/normalize';
+import { normalizeItemName } from '../utils/normalize';
 import type { Check } from './check';
 import { failResult, getValidPurchaseOrder, passResult, skipResult } from './helpers';
 
@@ -26,7 +26,7 @@ export const itemMismatchCheck: Check = {
       return skipResult('ITEM_MISMATCH', 'The invoice has no line items to compare with the PO.');
     }
 
-    const poItems = new Map(order.items.map((item) => [normalizeText(item.description), item]));
+    const poItems = new Map(order.items.map((item) => [normalizeItemName(item.description), item]));
     const quantityByItem = new Map<string, number>();
     const problems: ItemProblem[] = [];
 
@@ -39,7 +39,7 @@ export const itemMismatchCheck: Check = {
         });
         continue;
       }
-      const key = normalizeText(line.description);
+      const key = normalizeItemName(line.description);
       const poItem = poItems.get(key);
       if (!poItem) {
         problems.push({

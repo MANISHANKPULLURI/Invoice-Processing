@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useBatchOf } from '../hooks/useBatchOf';
 import { useInvoice } from '../hooks/useInvoice';
-import { pdfUrl } from '../lib/api';
+import { pdfUrl, rerunInvoice } from '../lib/api';
 import { buildEmailDraft } from '../lib/email';
 import { formatPaise, formatTime } from '../lib/format';
 import type { Invoice, Outcome } from '../lib/types';
@@ -15,6 +15,7 @@ import { HelpLink } from './HelpLink';
 import { Icon } from './Icon';
 import { JourneyBar } from './JourneyBar';
 import { PageNav, type NavTarget } from './PageNav';
+import { ReviewPanel } from './ReviewPanel';
 import { StageTrack } from './StageTrack';
 import { ErrorBox, Loading } from './StatusMessage';
 import { Tabs, type TabItem } from './Tabs';
@@ -55,6 +56,8 @@ export function InvoiceView({ invoiceId }: { invoiceId: string }) {
   const { data, error, loading, reload } = useInvoice(invoiceId);
   const { data: batch } = useBatchOf(data?.batchId ?? null);
   const [tab, setTab] = useState('checks');
+  const [rerunning, setRerunning] = useState(false);
+  const [rerunError, setRerunError] = useState<string | null>(null);
 
   if (loading && data === null) {
     return <Loading label="Loading invoice..." />;
@@ -86,6 +89,15 @@ export function InvoiceView({ invoiceId }: { invoiceId: string }) {
             id: 'checks',
             label: 'Checks',
             badge: failed.length > 0 ? `${failed.length} failed` : 'All passed',
+          },
+        ]
+      : []),
+    ...(decided && (invoice.decision === 'HOLD' || invoice.reviews.length > 0)
+      ? [
+          {
+            id: 'review',
+            label: 'Review',
+            badge: invoice.decision === 'HOLD' ? 'Needs decision' : String(invoice.reviews.length),
           },
         ]
       : []),
@@ -155,6 +167,15 @@ export function InvoiceView({ invoiceId }: { invoiceId: string }) {
                 <p className="mt-2">
                   <HelpLink topic="outcomes">What do approve, hold and reject mean?</HelpLink>
                 </p>
+                {invoice.decision === 'HOLD' ? (
+                  <button
+                    type="button"
+                    onClick={() => setTab('review')}
+                    className="btn btn-primary btn-sm mt-3 w-full"
+                  >
+                    Review this invoice
+                  </button>
+                ) : null}
               </section>
 
               <section
@@ -173,6 +194,30 @@ export function InvoiceView({ invoiceId }: { invoiceId: string }) {
             className="rounded-xl border border-slate-200 bg-surface px-4 py-2"
           >
             <Facts invoice={invoice} />
+            {decided ? (
+              <div className="border-t border-slate-100 py-2">
+                <button
+                  type="button"
+                  disabled={rerunning}
+                  onClick={() => {
+                    setRerunError(null);
+                    setRerunning(true);
+                    rerunInvoice(invoice.id)
+                      .then(reload)
+                      .catch((cause: unknown) =>
+                        setRerunError(
+                          cause instanceof Error ? cause.message : 'Could not run again.',
+                        ),
+                      )
+                      .finally(() => setRerunning(false));
+                  }}
+                  className="btn btn-quiet btn-sm -ml-2"
+                >
+                  {rerunning ? 'Starting...' : 'Run the checks again'}
+                </button>
+                {rerunError ? <p className="text-xs text-red-700">{rerunError}</p> : null}
+              </div>
+            ) : null}
           </section>
         </div>
 
@@ -193,6 +238,8 @@ export function InvoiceView({ invoiceId }: { invoiceId: string }) {
                 <CheckList checks={invoice.checks} />
               </div>
             ) : null}
+
+            {active === 'review' ? <ReviewPanel invoice={invoice} onDone={reload} /> : null}
 
             {active === 'document' ? (
               <div className="grid gap-4 lg:h-full lg:grid-cols-2">

@@ -4,6 +4,8 @@ import type {
   DashboardSummary,
   Invoice,
   InvoicePage,
+  ReviewPayload,
+  ReviewQueue,
   SampleFile,
 } from './types';
 
@@ -129,6 +131,31 @@ export function listInvoices(
     query.set('decision', filters.decision);
   }
   return request<InvoicePage>(`/api/invoices?${query.toString()}`);
+}
+
+/**
+ * Loads the invoices waiting for a person, fraud holds first and then the oldest.
+ */
+export function getReviewQueue(): Promise<ReviewQueue> {
+  return request<ReviewQueue>('/api/review-queue');
+}
+
+/**
+ * Records a reviewer's decision on a held invoice.
+ */
+export async function submitReview(invoiceId: string, payload: ReviewPayload): Promise<void> {
+  await request<{ accepted: boolean }>(`/api/invoices/${invoiceId}/review`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
+
+/**
+ * Runs the extraction and the checks again for one invoice.
+ */
+export async function rerunInvoice(invoiceId: string): Promise<void> {
+  await request<{ accepted: boolean }>(`/api/invoices/${invoiceId}/rerun`, { method: 'POST' });
 }
 
 /**

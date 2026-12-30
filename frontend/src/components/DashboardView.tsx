@@ -1,8 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import { useReviewQueue } from '../hooks/useReviewQueue';
 import { useRuns } from '../hooks/useRuns';
 import { InvoiceFeed } from './InvoiceFeed';
+import { ReviewQueueList } from './ReviewQueueList';
 import { RunsView } from './RunsView';
 import { SummaryStrip } from './SummaryStrip';
 import { Tabs } from './Tabs';
@@ -13,6 +15,7 @@ import { Tabs } from './Tabs';
 export function DashboardView() {
   const [tab, setTab] = useState('runs');
   const { data } = useRuns();
+  const queue = useReviewQueue().data;
 
   return (
     <>
@@ -31,6 +34,11 @@ export function DashboardView() {
           tabs={[
             { id: 'runs', label: 'Runs', badge: data ? String(data.length) : undefined },
             { id: 'invoices', label: 'All invoices' },
+            {
+              id: 'queue',
+              label: 'Needs review',
+              badge: queue ? String(queue.total) : undefined,
+            },
           ]}
         />
         <div
@@ -39,7 +47,9 @@ export function DashboardView() {
           aria-labelledby={`tab-${tab}`}
           className="flex min-h-0 flex-1 flex-col"
         >
-          {tab === 'runs' ? <RunsView /> : <InvoiceFeed />}
+          {tab === 'runs' ? <RunsView /> : null}
+          {tab === 'invoices' ? <InvoiceFeed /> : null}
+          {tab === 'queue' ? <ReviewQueueList /> : null}
         </div>
       </section>
     </>

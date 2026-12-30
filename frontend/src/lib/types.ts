@@ -146,6 +146,35 @@ export interface InvoicePage {
   pageSize: number;
 }
 
+export interface ReviewQueueItem {
+  id: string;
+  batchId: string;
+  fileName: string;
+  invoiceNumber: string | null;
+  vendorName: string | null;
+  totalPaise: number | null;
+  createdAt: string;
+  reason: string | null;
+  nextAction: string | null;
+  fraud: boolean;
+  failedCodes: string[];
+}
+
+export interface ReviewQueue {
+  items: ReviewQueueItem[];
+  total: number;
+  fraud: number;
+}
+
+export type ReviewActionName = 'APPROVE' | 'REJECT' | 'REQUEST_CORRECTION';
+
+export interface ReviewPayload {
+  action: ReviewActionName;
+  reviewerName: string;
+  note: string;
+  verifiedByPhone: boolean;
+}
+
 export interface SampleFile {
   fileName: string;
   sizeBytes: number;

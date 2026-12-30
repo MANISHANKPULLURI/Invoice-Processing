@@ -20,10 +20,20 @@ export const fetchState: {
   dashboard: unknown;
   invoices: unknown[];
   invoiceUrls: string[];
-} = { runs: [], dashboard: emptyDashboard, invoices: [], invoiceUrls: [] };
+  queue: unknown;
+} = {
+  runs: [],
+  dashboard: emptyDashboard,
+  invoices: [],
+  invoiceUrls: [],
+  queue: { items: [], total: 0, fraud: 0 },
+};
 
 globalThis.fetch = mock((input: string | URL | Request) => {
   const url = String(input);
+  if (url.endsWith('/api/review-queue')) {
+    return Promise.resolve(new Response(JSON.stringify(fetchState.queue)));
+  }
   if (url.endsWith('/api/dashboard')) {
     return Promise.resolve(new Response(JSON.stringify(fetchState.dashboard)));
   }
