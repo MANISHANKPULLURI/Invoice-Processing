@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 200" width="960" height="200" role="img" aria-labelledby="t d">
+  <title id="t">Invoice Processing</title>
+  <desc id="d">Vendor invoices go in, and an explained approve, hold or reject decision comes out.</desc>
+  <rect width="960" height="200" rx="16" fill="#f2f3ef"/>
+  <rect x="0" y="0" width="960" height="6" rx="3" fill="#2563eb"/>
+  <g font-family="Geist, Inter, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+    <text x="48" y="86" font-size="42" font-weight="800" fill="#111418">Invoice Processing</text>
+    <rect x="48" y="102" width="64" height="4" rx="2" fill="#2563eb">
+      <animate attributeName="width" values="0;64;64" keyTimes="0;0.4;1" dur="3s" repeatCount="indefinite"/>
+    </rect>
+    <text x="48" y="142" font-size="16" fill="#4a5060">Every vendor invoice checked, explained and decided before payment.</text>
+    <g font-size="14" font-weight="700">
+      <g>
+        <rect x="620" y="60" width="96" height="36" rx="6" fill="#ffffff" stroke="#d1d5dc"/>
+        <circle cx="640" cy="78" r="5" fill="#059669"><animate attributeName="opacity" values="1;0.3;1" dur="2.4s" repeatCount="indefinite"/></circle>
+        <text x="654" y="83" fill="#111418">Approve</text>
+      </g>
+      <g>
+        <rect x="728" y="60" width="80" height="36" rx="6" fill="#ffffff" stroke="#d1d5dc"/>
+        <circle cx="748" cy="78" r="5" fill="#f59e0b"><animate attributeName="opacity" values="1;0.3;1" dur="2.4s" begin="0.8s" repeatCount="indefinite"/></circle>
+        <text x="762" y="83" fill="#111418">Hold</text>
+      </g>
+      <g>
+        <rect x="820" y="60" width="92" height="36" rx="6" fill="#ffffff" stroke="#d1d5dc"/>
+        <circle cx="840" cy="78" r="5" fill="#dc2626"><animate attributeName="opacity" values="1;0.3;1" dur="2.4s" begin="1.6s" repeatCount="indefinite"/></circle>
+        <text x="854" y="83" fill="#111418">Reject</text>
+      </g>
+    </g>
+    <text x="620" y="132" font-size="14" fill="#6a7282">Each decision comes with its reasons and evidence.</text>
+  </g>
+</svg>
