@@ -59,10 +59,19 @@ function RunRow({
       >
         <span className="min-w-0">
           <span className="block truncate text-sm font-semibold text-slate-900">
-            {run.totalInvoices} {run.totalInvoices === 1 ? 'invoice' : 'invoices'} from{' '}
-            {run.submitterName}
+            {run.name ??
+              `${run.totalInvoices} ${run.totalInvoices === 1 ? 'invoice' : 'invoices'} from ${
+                run.submitterName
+              }`}
           </span>
-          <span className="block text-xs text-slate-500">{formatTime(run.createdAt)}</span>
+          <span className="block text-xs text-slate-500">
+            {run.name
+              ? `${run.totalInvoices} ${
+                  run.totalInvoices === 1 ? 'invoice' : 'invoices'
+                } from ${run.submitterName} - `
+              : ''}
+            {formatTime(run.createdAt)}
+          </span>
         </span>
         <span
           className={`hidden text-xs font-semibold sm:block ${

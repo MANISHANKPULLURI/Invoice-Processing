@@ -51,67 +51,82 @@ export const MONEY_KEYS = new Set([
   'total',
 ]);
 
-export const CHECK_INFO: Record<string, { title: string; explain: string }> = {
+export const CHECK_INFO: Record<string, { title: string; finding: string; explain: string }> = {
   DOC_RECEIPT: {
     title: 'Not a receipt',
+    finding: 'Receipt, not an invoice',
     explain: 'A receipt proves an earlier payment, so it is never paid again.',
   },
   DOC_NOT_INVOICE: {
     title: 'Is a real tax invoice',
+    finding: 'Not a tax invoice',
     explain: 'Proforma invoices and credit notes are not bills we can pay.',
   },
   MISSING_FIELD: {
     title: 'Key details are present',
+    finding: 'Required details missing',
     explain: 'Invoice number, date, vendor, total and bank details must all be on the invoice.',
   },
   TEXT_MISMATCH: {
     title: 'Matches the PDF text',
+    finding: 'Does not match the PDF text',
     explain: 'The values read by the AI must really appear in the PDF.',
   },
   INVALID_VALUE: {
     title: 'Values make sense',
+    finding: 'Invalid value',
     explain: 'The total is above zero, in rupees, and the date is not in the future.',
   },
   ARITHMETIC: {
     title: 'The numbers add up',
+    finding: 'Figures do not add up',
     explain:
       'Line items add to the subtotal, and the subtotal plus tax and charges gives the total.',
   },
   UNKNOWN_VENDOR: {
     title: 'Approved vendor',
+    finding: 'Vendor not approved',
     explain: 'The vendor name and GSTIN must match a vendor we have approved.',
   },
   BANK_MISMATCH: {
     title: 'Bank account matches our records',
+    finding: 'Bank details differ',
     explain: 'A changed bank account is a common fraud, so it must match the vendor on file.',
   },
   DUPLICATE: {
     title: 'Not already paid',
+    finding: 'Duplicate invoice',
     explain: 'No approved invoice from this vendor has the same invoice number.',
   },
   POSSIBLE_DUPLICATE: {
     title: 'Not a likely repeat',
+    finding: 'Possible duplicate',
     explain: 'No held or approved invoice has the same vendor, total and date.',
   },
   PO_INVALID: {
     title: 'Valid purchase order',
+    finding: 'PO missing or wrong',
     explain: 'The PO must exist and belong to this vendor.',
   },
   ITEM_MISMATCH: {
     title: 'Items match the order',
+    finding: 'Items go beyond the PO',
     explain: 'Items, rates and quantities must not go beyond the purchase order.',
   },
   CHARGE_NOT_ALLOWED: {
     title: 'No unapproved extra charges',
+    finding: 'Extra charge not allowed',
     explain: 'Delivery, packing and other charges are only allowed when the PO allows them.',
   },
   OVER_PO_LIMIT: {
     title: 'Within the order budget',
+    finding: 'Over the PO budget',
     explain:
       'All approved invoices on this PO plus this one must stay within the PO total and tolerance.',
   },
   ABOVE_APPROVAL_LIMIT: {
     title: 'Within the approval limit',
+    finding: 'Above approval limit',
     explain: 'Invoices above the approval limit need a manager.',
   },
 };

@@ -267,11 +267,14 @@ async function createHarness(): Promise<TestHarness> {
 /**
  * Uploads PDF buffers with valid submitter fields and returns the created batch id.
  */
-async function uploadBatch(app: Express, files: FileUpload[]): Promise<string> {
+async function uploadBatch(app: Express, files: FileUpload[], runName?: string): Promise<string> {
   let pending = request(app)
     .post('/api/batches')
     .field('submitterName', 'Asha Rao')
     .field('submitterEmail', 'asha@company.example');
+  if (runName !== undefined) {
+    pending = pending.field('runName', runName);
+  }
   for (const file of files) {
     pending = pending.attach('files', file.buffer, {
       filename: file.fileName,
@@ -774,11 +777,15 @@ describe('batch pipeline', () => {
         ifsc: null,
       }),
     );
-    const batchId = await uploadBatch(harness.app, [
-      { fileName: 'rupee.pdf', buffer: rupee },
-      { fileName: 'dollar.pdf', buffer: dollar },
-      { fileName: 'euro-receipt.pdf', buffer: euroReceipt },
-    ]);
+    const batchId = await uploadBatch(
+      harness.app,
+      [
+        { fileName: 'rupee.pdf', buffer: rupee },
+        { fileName: 'dollar.pdf', buffer: dollar },
+        { fileName: 'euro-receipt.pdf', buffer: euroReceipt },
+      ],
+      'Month end import',
+    );
     const detail = await waitForBatch(harness.app, batchId, 3);
 
     expect(invoiceByFile(detail, 'rupee.pdf').decision).toBe('APPROVE');
@@ -820,9 +827,14 @@ describe('batch pipeline', () => {
     ).toEqual(['Fabrikam GmbH']);
 
     const runs = await request(harness.app).get('/api/batches');
-    expect(
-      (runs.body as { items: Array<{ amountsOnHold: unknown }> }).items[0]?.amountsOnHold,
-    ).toEqual([{ currency: 'USD', amount: 630000 }]);
+    expect(runs.body).toMatchObject({
+      items: [{ name: 'Month end import', amountsOnHold: [{ currency: 'USD', amount: 630000 }] }],
+    });
+    expect(detail.name).toBe('Month end import');
+    const selectedRuns = await request(harness.app).get(`/api/dashboard?batchIds=${batchId}`);
+    expect(selectedRuns.body).toMatchObject({ totalInvoices: 3, batches: 1 });
+    const noneSelected = await request(harness.app).get('/api/dashboard?batchIds=missing-run');
+    expect(noneSelected.body).toMatchObject({ totalInvoices: 0, batches: 0 });
 
     const reportResponse = await request(harness.app)
       .get(`/api/batches/${batchId}/report`)
@@ -832,8 +844,13 @@ describe('batch pipeline', () => {
         res.on('data', (chunk: Buffer) => chunks.push(chunk));
         res.on('end', () => callback(null, Buffer.concat(chunks)));
       });
+    expect(reportResponse.headers['content-disposition']).toContain(
+      'filename="Month-end-import-report.pdf"',
+    );
     const text = (await readPdf(Buffer.from(reportResponse.body as Buffer))).text;
     expect(text).toContain('$6,300.00');
+    expect(text).toContain('Month end import');
+    expect(text).toContain('7. Findings charts');
     expect(text).toContain('EUR 1,190.00');
     expect(text).toContain('Rs 29,500.00');
     expect(text).not.toContain('$29,500.00');

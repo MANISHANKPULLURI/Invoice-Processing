@@ -171,6 +171,19 @@ const FINDING_NAMES: Record<string, string> = {
   ABOVE_APPROVAL_LIMIT: 'Above the approval limit',
 };
 
+const CHART_COLORS = [
+  rgb(0.145, 0.388, 0.922),
+  rgb(0.055, 0.647, 0.914),
+  rgb(0.078, 0.722, 0.651),
+  rgb(0.961, 0.62, 0.043),
+  rgb(0.937, 0.267, 0.267),
+  rgb(0.545, 0.361, 0.965),
+  rgb(0.133, 0.773, 0.369),
+  rgb(0.392, 0.455, 0.545),
+  rgb(0.925, 0.282, 0.6),
+  rgb(0.631, 0.384, 0.027),
+];
+
 const SUMMARY: Column[] = [
   { label: 'Outcome', x: 0, width: 200 },
   { label: 'Invoices', x: 200, width: 90, right: true },
@@ -407,7 +420,10 @@ function writeBand(layout: Layout, batch: BatchDetail): void {
     font: layout.bold,
     color: WHITE,
   });
-  page.drawText(pdfText(`Run ${batch.id.slice(0, 8)}  -  prepared for Zamp AI`), {
+  const subtitle = batch.name
+    ? `${batch.name}  -  Run ${batch.id.slice(0, 8)}  -  prepared for Zamp AI`
+    : `Run ${batch.id.slice(0, 8)}  -  prepared for Zamp AI`;
+  page.drawText(fit(subtitle, layout.regular, 10, PAGE_WIDTH - MARGIN * 2 - 120), {
     x: MARGIN,
     y: PAGE_HEIGHT - 68,
     size: 10,
@@ -477,6 +493,7 @@ function writeRunDetails(layout: Layout, batch: BatchDetail): void {
   sectionHeading(layout, '1. Run details');
   drawBox(layout, {
     rows: [
+      ...(batch.name ? [{ kind: 'kv' as const, label: 'Run name', value: batch.name }] : []),
       { kind: 'kv', label: 'Run reference', value: batch.id },
       {
         kind: 'kv',
@@ -581,6 +598,189 @@ function findVendor(vendors: Vendor[], invoice: Invoice): Vendor | undefined {
       (gstin !== undefined && vendor.gstin === gstin) ||
       (name !== undefined && vendor.name.toLowerCase() === name),
   );
+}
+
+/**
+ * Draws one pie slice path for the findings chart, with angles in radians and y pointing down.
+ */
+function pieSlicePath(start: number, sweep: number, radius: number): string {
+  const x1 = radius * Math.cos(start);
+  const y1 = radius * Math.sin(start);
+  const x2 = radius * Math.cos(start + sweep);
+  const y2 = radius * Math.sin(start + sweep);
+  const large = sweep > Math.PI ? 1 : 0;
+  return `M 0 0 L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${radius} ${radius} 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
+}
+
+/**
+ * Writes the findings charts section: a pie chart of the share of findings and a bar chart of invoices per rule.
+ */
+function writeCharts(layout: Layout, invoices: Invoice[]): void {
+  sectionHeading(layout, '7. Findings charts');
+  const findings = summariseFindings(invoices);
+  if (findings.length === 0) {
+    drawBox(layout, {
+      rows: [{ kind: 'text', text: 'No invoice in this run is on hold or rejected.', muted: true }],
+    });
+    return;
+  }
+  const total = findings.reduce((sum, finding) => sum + finding.invoices, 0);
+  const most = Math.max(...findings.map((finding) => finding.invoices), 1);
+  const innerWidth = CONTENT_WIDTH - BOX_PAD * 2;
+  const pieHeight = 26 + Math.max(150, findings.length * 13) + BOX_PAD;
+  ensureSpace(layout, pieHeight + 290 + 12);
+  const nameOf = (code: string): string => FINDING_NAMES[code] ?? code;
+
+  const pieTop = layout.y;
+  layout.page.drawRectangle({
+    x: MARGIN,
+    y: pieTop - pieHeight,
+    width: CONTENT_WIDTH,
+    height: pieHeight,
+    color: WHITE,
+    borderColor: RULE,
+    borderWidth: 0.8,
+  });
+  layout.page.drawRectangle({ x: MARGIN, y: pieTop - 26, width: 3, height: 26, color: ACCENT });
+  layout.page.drawText('Share of findings by rule', {
+    x: MARGIN + BOX_PAD,
+    y: pieTop - 18,
+    size: 10.5,
+    font: layout.bold,
+    color: INK,
+  });
+  layout.page.drawLine({
+    start: { x: MARGIN, y: pieTop - 26 },
+    end: { x: MARGIN + CONTENT_WIDTH, y: pieTop - 26 },
+    thickness: 0.4,
+    color: RULE,
+  });
+  const radius = 58;
+  const cx = MARGIN + BOX_PAD + 70;
+  const cy = pieTop - 26 - (pieHeight - 26) / 2;
+  let angle = -Math.PI / 2;
+  for (const [index, finding] of findings.entries()) {
+    const sweep = (finding.invoices / total) * Math.PI * 2;
+    const color = CHART_COLORS[index % CHART_COLORS.length] ?? ACCENT;
+    if (findings.length === 1) {
+      layout.page.drawCircle({ x: cx, y: cy, size: radius, color });
+    } else {
+      layout.page.drawSvgPath(pieSlicePath(angle, sweep, radius), {
+        x: cx,
+        y: cy,
+        color,
+        borderColor: WHITE,
+        borderWidth: 0.8,
+      });
+    }
+    angle += sweep;
+  }
+  const legendX = MARGIN + BOX_PAD + 160;
+  const legendRight = MARGIN + CONTENT_WIDTH - BOX_PAD;
+  const legendTop = pieTop - 26 - BOX_PAD;
+  for (const [index, finding] of findings.entries()) {
+    const rowTop = legendTop - index * 13;
+    const color = CHART_COLORS[index % CHART_COLORS.length] ?? ACCENT;
+    const share = Math.round((finding.invoices / total) * 100);
+    layout.page.drawRectangle({
+      x: legendX,
+      y: rowTop - 8,
+      width: 6,
+      height: 6,
+      color,
+    });
+    const count = String(finding.invoices);
+    const pct = `${share}%`;
+    const pctWidth = layout.regular.widthOfTextAtSize(pct, 8.5);
+    const countWidth = layout.bold.widthOfTextAtSize(count, 8.5);
+    const nameWidth = legendRight - legendX - 10 - countWidth - pctWidth - 16;
+    layout.page.drawText(fit(nameOf(finding.code), layout.regular, 8.5, nameWidth), {
+      x: legendX + 10,
+      y: rowTop - 8,
+      size: 8.5,
+      font: layout.regular,
+      color: INK,
+    });
+    layout.page.drawText(count, {
+      x: legendRight - pctWidth - 8 - countWidth,
+      y: rowTop - 8,
+      size: 8.5,
+      font: layout.bold,
+      color: INK,
+    });
+    layout.page.drawText(pct, {
+      x: legendRight - pctWidth,
+      y: rowTop - 8,
+      size: 8.5,
+      font: layout.regular,
+      color: MUTED,
+    });
+  }
+  layout.y = pieTop - pieHeight - 10;
+
+  const barHeight = 26 + findings.length * 15 + BOX_PAD;
+  const barTop = layout.y;
+  layout.page.drawRectangle({
+    x: MARGIN,
+    y: barTop - barHeight,
+    width: CONTENT_WIDTH,
+    height: barHeight,
+    color: WHITE,
+    borderColor: RULE,
+    borderWidth: 0.8,
+  });
+  layout.page.drawRectangle({ x: MARGIN, y: barTop - 26, width: 3, height: 26, color: ACCENT });
+  layout.page.drawText('Invoices per rule', {
+    x: MARGIN + BOX_PAD,
+    y: barTop - 18,
+    size: 10.5,
+    font: layout.bold,
+    color: INK,
+  });
+  layout.page.drawLine({
+    start: { x: MARGIN, y: barTop - 26 },
+    end: { x: MARGIN + CONTENT_WIDTH, y: barTop - 26 },
+    thickness: 0.4,
+    color: RULE,
+  });
+  const labelX = MARGIN + BOX_PAD;
+  const trackX = labelX + 162;
+  const countWidth = 62;
+  const trackWidth = innerWidth - 162 - countWidth - 8;
+  for (const [index, finding] of findings.entries()) {
+    const baseline = barTop - 26 - BOX_PAD + 4 - index * 15;
+    const color = CHART_COLORS[index % CHART_COLORS.length] ?? ACCENT;
+    layout.page.drawText(fit(nameOf(finding.code), layout.regular, 8.5, 154), {
+      x: labelX,
+      y: baseline,
+      size: 8.5,
+      font: layout.regular,
+      color: INK,
+    });
+    layout.page.drawRectangle({
+      x: trackX,
+      y: baseline - 1.5,
+      width: trackWidth,
+      height: 8,
+      color: SHADE,
+    });
+    layout.page.drawRectangle({
+      x: trackX,
+      y: baseline - 1.5,
+      width: Math.max(2, (finding.invoices / most) * trackWidth),
+      height: 8,
+      color,
+    });
+    const countText = `${finding.invoices} ${finding.invoices === 1 ? 'invoice' : 'invoices'}`;
+    layout.page.drawText(countText, {
+      x: MARGIN + CONTENT_WIDTH - BOX_PAD - layout.bold.widthOfTextAtSize(countText, 8.5),
+      y: baseline,
+      size: 8.5,
+      font: layout.bold,
+      color: INK,
+    });
+  }
+  layout.y = barTop - barHeight - 10;
 }
 
 /**
@@ -792,7 +992,19 @@ function addHeadersAndFooters(layout: Layout): void {
 }
 
 /**
- * Builds the PDF report for one batch: title band, figures, run details, summary, findings, vendor records, register and invoice details.
+ * Builds a safe download name for a batch report, using the run name when one was entered.
+ */
+export function reportFileName(batch: BatchDetail): string {
+  const base = (batch.name ?? '')
+    .normalize('NFKD')
+    .replace(/[^A-Za-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+  return base === '' ? `batch-report-${batch.id.slice(0, 8)}.pdf` : `${base}-report.pdf`;
+}
+
+/**
+ * Builds the PDF report for one batch: title band, figures, run details, summary, findings, vendor records, register, invoice details and findings charts.
  */
 export async function buildBatchReport(batch: BatchDetail, vendors: Vendor[]): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
@@ -811,6 +1023,7 @@ export async function buildBatchReport(batch: BatchDetail, vendors: Vendor[]): P
   writeVendors(layout, batch.invoices, vendors);
   writeRegister(layout, batch.invoices);
   writeDetails(layout, batch.invoices);
+  writeCharts(layout, batch.invoices);
   addHeadersAndFooters(layout);
   return doc.save();
 }

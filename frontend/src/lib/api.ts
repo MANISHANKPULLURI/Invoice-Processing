@@ -64,10 +64,14 @@ export async function uploadBatch(
   files: File[],
   submitterName: string,
   submitterEmail: string,
+  runName = '',
 ): Promise<string> {
   const form = new FormData();
   form.append('submitterName', submitterName);
   form.append('submitterEmail', submitterEmail);
+  if (runName !== '') {
+    form.append('runName', runName);
+  }
   for (const file of files) {
     form.append('files', file, file.name);
   }
@@ -103,6 +107,7 @@ export async function listBatches(): Promise<BatchSummary[]> {
 export interface DashboardFilters {
   decision?: string;
   currency?: string;
+  batchIds?: string[];
 }
 
 /**
@@ -115,6 +120,8 @@ export function getDashboard(
   const params = new URLSearchParams();
   if (batchId !== null) {
     params.set('batchId', batchId);
+  } else if (filters.batchIds && filters.batchIds.length > 0) {
+    params.set('batchIds', filters.batchIds.join(','));
   }
   if (filters.decision) {
     params.set('decision', filters.decision);

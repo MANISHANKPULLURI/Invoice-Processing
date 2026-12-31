@@ -17,10 +17,26 @@ import { BULK_SETS, SAMPLE_INFO } from '../lib/labels';
 import type { SampleFile } from '../lib/types';
 import { HelpLink } from './HelpLink';
 import { Icon } from './Icon';
-import { ErrorBox } from './StatusMessage';
 import { Tabs } from './Tabs';
 
 const MAX_FILES = 50;
+const sampleCache = new Map<string, Promise<File>>();
+
+/**
+ * Loads a bundled sample PDF once and reuses the same download afterwards.
+ */
+function loadSample(fileName: string): Promise<File> {
+  const cached = sampleCache.get(fileName);
+  if (cached) {
+    return cached;
+  }
+  const pending = fetchSampleFile(fileName).catch((cause: unknown) => {
+    sampleCache.delete(fileName);
+    throw cause;
+  });
+  sampleCache.set(fileName, pending);
+  return pending;
+}
 const INPUT =
   'mt-1 w-full rounded-lg border border-slate-300 bg-surface px-3 py-1.5 text-sm focus:border-accent-500 focus:ring-2 focus:ring-accent-500/30 focus:outline-none';
 
@@ -32,6 +48,34 @@ function runLabel(count: number): string {
     return 'Run';
   }
   return count === 1 ? 'Run 1 invoice' : `Run ${count} invoices`;
+}
+
+/**
+ * Returns the message to show when the submitter details are incomplete, or null when they are ready.
+ */
+function detailsProblem(name: string, email: string): string | null {
+  if (name.trim() === '' || email.trim() === '') {
+    return 'Enter your name and email before starting the run.';
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    return 'Enter a valid email address, like name@company.example.';
+  }
+  return null;
+}
+
+/**
+ * Shows an animated notice card in the app colours, for example when a required detail is missing.
+ */
+function NoticeCard({ message }: { message: string }) {
+  return (
+    <div
+      role="alert"
+      className="notice-card mt-2 flex items-start gap-2.5 rounded-lg border border-accent-200 bg-accent-50 px-3 py-2.5 text-sm text-slate-900"
+    >
+      <span aria-hidden="true" className="mt-0.5 h-4 w-1 shrink-0 rounded-sm bg-accent-500" />
+      <p>{message}</p>
+    </div>
+  );
 }
 
 /**
@@ -76,13 +120,19 @@ export function UploadForm({ nextLabel }: { nextLabel?: string }) {
   const [tab, setTab] = useState('files');
   const [name, setName] = useStoredText('submitterName');
   const [email, setEmail] = useStoredText('submitterEmail');
+  const [runName, setRunName] = useStoredText('runName');
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     listSamples()
-      .then(setSamples)
+      .then((items) => {
+        setSamples(items);
+        for (const sample of items) {
+          loadSample(sample.fileName).catch(() => undefined);
+        }
+      })
       .catch(() => setSamples([]));
   }, []);
 
@@ -130,7 +180,7 @@ export function UploadForm({ nextLabel }: { nextLabel?: string }) {
       return;
     }
     try {
-      addFiles([await fetchSampleFile(fileName)], false);
+      addFiles([await loadSample(fileName)], false);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not load the sample.');
     }
@@ -140,6 +190,11 @@ export function UploadForm({ nextLabel }: { nextLabel?: string }) {
    * Starts a run of a curated mix of sample invoices on the server and opens it.
    */
   async function startSampleRun(count: 10 | 20): Promise<void> {
+    const problem = detailsProblem(name, email);
+    if (problem !== null) {
+      setError(problem);
+      return;
+    }
     setError(null);
     setBusy(true);
     try {
@@ -156,10 +211,19 @@ export function UploadForm({ nextLabel }: { nextLabel?: string }) {
    */
   async function onSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
+    if (files.length === 0) {
+      setError('Choose at least one invoice PDF or a sample first.');
+      return;
+    }
+    const problem = detailsProblem(name, email);
+    if (problem !== null) {
+      setError(problem);
+      return;
+    }
     setError(null);
     setBusy(true);
     try {
-      const batchId = await uploadBatch(files, name.trim(), email.trim());
+      const batchId = await uploadBatch(files, name.trim(), email.trim(), runName.trim());
       router.push(`/runs/${batchId}`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Upload failed.');
@@ -167,12 +231,12 @@ export function UploadForm({ nextLabel }: { nextLabel?: string }) {
     }
   }
 
-  const detailsReady = name.trim() !== '' && email.trim() !== '';
-  const ready = files.length > 0 && detailsReady && !busy;
+  const detailsReady = detailsProblem(name, email) === null;
   const addedNames = new Set(files.map((file) => file.name));
 
   return (
     <form
+      noValidate
       onSubmit={(event) => void onSubmit(event)}
       className="grid min-h-0 flex-1 gap-5 lg:grid-cols-[21rem_minmax(0,1fr)]"
     >
@@ -200,6 +264,16 @@ export function UploadForm({ nextLabel }: { nextLabel?: string }) {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               required
+              className={INPUT}
+            />
+          </label>
+          <label className="mt-1.5 block text-xs font-medium text-slate-600">
+            Run name (optional)
+            <input
+              value={runName}
+              onChange={(event) => setRunName(event.target.value)}
+              maxLength={120}
+              placeholder="For example, December vendor bills"
               className={INPUT}
             />
           </label>
@@ -256,12 +330,8 @@ export function UploadForm({ nextLabel }: { nextLabel?: string }) {
           <h2 id="run-heading" className="text-sm font-semibold text-slate-900">
             Run
           </h2>
-          {error ? (
-            <div className="mt-2">
-              <ErrorBox message={error} />
-            </div>
-          ) : null}
-          <button type="submit" disabled={!ready} className="btn btn-primary mt-2 w-full">
+          {error ? <NoticeCard key={error} message={error} /> : null}
+          <button type="submit" disabled={busy} className="btn btn-primary mt-2 w-full">
             {busy ? 'Starting...' : runLabel(files.length)}
           </button>
           <p className="mt-2 text-xs text-slate-500">
@@ -285,7 +355,7 @@ export function UploadForm({ nextLabel }: { nextLabel?: string }) {
           role="tabpanel"
           id={`panel-${tab}`}
           aria-labelledby={`tab-${tab}`}
-          className="enter min-h-0 flex-1 overflow-y-auto"
+          className="min-h-0 flex-1 overflow-y-auto"
           key={tab}
         >
           {tab === 'files' ? (
@@ -364,7 +434,7 @@ export function UploadForm({ nextLabel }: { nextLabel?: string }) {
                     </div>
                     <button
                       type="button"
-                      disabled={!detailsReady || busy}
+                      disabled={busy}
                       onClick={() => void startSampleRun(set.count)}
                       aria-label={`Start ${set.title} - ${set.count} invoices`}
                       className="btn btn-primary shrink-0"

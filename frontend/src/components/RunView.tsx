@@ -129,6 +129,7 @@ export function RunView({ batchId }: { batchId: string }) {
             {finished ? 'Run complete' : 'Run in progress'}
           </h1>
           <p className="text-sm text-slate-600">
+            {data.name ? `${data.name}. ` : ''}
             {progress.total} {progress.total === 1 ? 'invoice' : 'invoices'} from{' '}
             {data.submitterName}.{finished ? '' : ' You can leave this page. The run keeps going.'}
           </p>

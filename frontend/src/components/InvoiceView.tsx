@@ -57,7 +57,7 @@ function summarize(invoice: Invoice): string {
   if (failed.length === 0) {
     return invoice.reason ?? '';
   }
-  const names = failed.map((check) => CHECK_INFO[check.code]?.title ?? check.code);
+  const names = failed.map((check) => CHECK_INFO[check.code]?.finding ?? check.code);
   return `${failed.length === 1 ? '1 check' : `${failed.length} checks`} failed: ${names.join(', ')}.`;
 }
 
@@ -251,7 +251,7 @@ export function InvoiceView({ invoiceId }: { invoiceId: string }) {
             role="tabpanel"
             id={`panel-${active}`}
             aria-labelledby={`tab-${active}`}
-            className="enter min-h-0 flex-1 overflow-y-auto p-4"
+            className="min-h-0 flex-1 overflow-y-auto p-4"
             key={active}
           >
             {active === 'checks' ? (

@@ -33,19 +33,22 @@ export async function getDashboardController(
   req: Request,
   res: Response,
 ): Promise<void> {
-  const { batchId, decision, currency } = parseInput(dashboardQuerySchema, req.query);
+  const { batchId, batchIds, decision, currency } = parseInput(dashboardQuerySchema, req.query);
+  const chosenIds = (batchIds ?? '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter((id) => id.length > 0);
   const [allInvoices, allBatches] = await Promise.all([
     context.repos.invoices.list(),
     context.repos.batches.list(),
   ]);
+  const selectedBatch = (id: string): boolean =>
+    batchId !== undefined ? id === batchId : chosenIds.length === 0 || chosenIds.includes(id);
   const invoices = allInvoices.filter(
-    (invoice) =>
-      invoice.batchId !== SEED_HISTORY_BATCH_ID &&
-      (batchId === undefined || invoice.batchId === batchId),
+    (invoice) => invoice.batchId !== SEED_HISTORY_BATCH_ID && selectedBatch(invoice.batchId),
   );
   const batches = allBatches.filter(
-    (batch) =>
-      batch.id !== SEED_HISTORY_BATCH_ID && (batchId === undefined || batch.id === batchId),
+    (batch) => batch.id !== SEED_HISTORY_BATCH_ID && selectedBatch(batch.id),
   );
   const byDecision: Record<Outcome, number> = {
     APPROVE: 0,

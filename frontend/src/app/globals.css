@@ -189,17 +189,6 @@ body {
   animation: stripe-slide 0.9s linear infinite;
 }
 
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 @keyframes draw {
   from {
     transform: scaleX(0);
@@ -207,10 +196,6 @@ body {
   to {
     transform: scaleX(1);
   }
-}
-
-.enter {
-  animation: rise 0.4s ease-out both;
 }
 
 .page-title {
@@ -228,9 +213,41 @@ body {
   background: var(--color-accent-500);
 }
 
+.notice-card {
+  animation: notice-in 180ms ease-out;
+}
+
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dropdown-panel {
+  animation: dropdown-in 110ms ease-out;
+  transform-origin: top center;
+}
+
+@keyframes dropdown-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scaleY(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .progress-live,
-  .enter {
+  .dropdown-panel,
+  .notice-card {
     animation: none !important;
   }
 }

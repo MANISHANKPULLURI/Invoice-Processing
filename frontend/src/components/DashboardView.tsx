@@ -53,7 +53,7 @@ export function DashboardView() {
       </div>
       {selected ? (
         <p className="flex shrink-0 flex-wrap items-center gap-3 text-sm text-slate-700">
-          Showing figures for the run from {selected.submitterName},{' '}
+          Showing figures for {selected.name ?? `the run from ${selected.submitterName}`},{' '}
           {formatTime(selected.createdAt)}.
           <button
             type="button"
@@ -90,7 +90,9 @@ export function DashboardView() {
         >
           {tab === 'runs' ? <RunsView selectedId={selectedId} onSelect={setSelectedId} /> : null}
           {tab === 'invoices' ? <InvoiceFeed batchId={selectedId} /> : null}
-          {tab === 'insights' ? <InsightsPanel batchId={selectedId} /> : null}
+          {tab === 'insights' ? (
+            <InsightsPanel batchId={selectedId} runs={data ?? []} onSelect={setSelectedId} />
+          ) : null}
           {tab === 'queue' ? <ReviewQueueList batchId={selectedId} /> : null}
         </div>
       </section>

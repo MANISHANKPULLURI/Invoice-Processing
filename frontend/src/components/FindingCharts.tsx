@@ -20,7 +20,7 @@ const COLORS = [
  * Returns the short title of a rule code for chart labels.
  */
 function ruleTitle(code: string): string {
-  return CHECK_INFO[code]?.title ?? code;
+  return CHECK_INFO[code]?.finding ?? code;
 }
 
 /**
@@ -109,7 +109,7 @@ export function FindingBarChart({ findings }: { findings: Finding[] }) {
       {findings.map((finding, index) => (
         <li
           key={finding.code}
-          className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)_auto] items-center gap-3"
+          className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto] items-center gap-3"
         >
           <span title={ruleTitle(finding.code)} className="truncate text-xs text-slate-700">
             {ruleTitle(finding.code)}

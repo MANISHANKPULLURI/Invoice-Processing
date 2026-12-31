@@ -105,6 +105,7 @@ export interface BatchProgress {
 
 export interface BatchDetail {
   id: string;
+  name?: string | null;
   submitterName: string;
   submitterEmail: string;
   createdAt: string;
@@ -116,6 +117,7 @@ export interface BatchDetail {
 
 export interface BatchSummary {
   id: string;
+  name?: string | null;
   submitterName: string;
   submitterEmail: string;
   createdAt: string;

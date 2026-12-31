@@ -125,6 +125,7 @@ export async function createUploadedBatch(
 
   const batch: Batch = {
     id: batchId,
+    name: fields.runName ? fields.runName : null,
     submitterName: fields.submitterName,
     submitterEmail: fields.submitterEmail,
     createdAt,
@@ -184,6 +185,7 @@ export interface BatchSummary {
   id: string;
   submitterName: string;
   submitterEmail: string;
+  name: string | null;
   createdAt: string;
   totalInvoices: number;
   decided: number;
@@ -211,6 +213,7 @@ function summarizeBatch(batch: Batch, invoices: Invoice[]): BatchSummary {
     id: batch.id,
     submitterName: batch.submitterName,
     submitterEmail: batch.submitterEmail,
+    name: batch.name ?? null,
     createdAt: batch.createdAt,
     totalInvoices: batch.invoiceIds.length,
     decided,

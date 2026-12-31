@@ -72,6 +72,7 @@ export type Invoice = z.infer<typeof invoiceSchema>;
 
 export const batchSchema = z.object({
   id: z.string().min(1),
+  name: z.string().min(1).max(120).nullable().optional(),
   submitterName: z.string().min(1),
   submitterEmail: z.email(),
   createdAt: z.iso.datetime(),

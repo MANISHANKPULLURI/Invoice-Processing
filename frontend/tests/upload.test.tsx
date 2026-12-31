@@ -21,7 +21,29 @@ describe('UploadPage', () => {
     expect(screen.getByLabelText('Your name')).toBeTruthy();
     expect(screen.getByRole('link', { name: /Previous Home/ })).toBeTruthy();
     const run = screen.getByRole('button', { name: 'Run' }) as HTMLButtonElement;
-    expect(run.disabled).toBe(true);
+    expect(run.disabled).toBe(false);
+  });
+
+  test('asks for the details in an in-page notice when Run is pressed too early', async () => {
+    render(<UploadPage />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Run' }));
+    expect(screen.getByRole('alert').textContent).toContain(
+      'Choose at least one invoice PDF or a sample first.',
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: /Single samples/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Select Clean invoice' }));
+    await screen.findByRole('button', { name: 'Deselect Clean invoice' });
+    fireEvent.click(screen.getByRole('button', { name: 'Run 1 invoice' }));
+    expect(screen.getByRole('alert').textContent).toContain(
+      'Enter your name and email before starting the run.',
+    );
+
+    fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Asha Rao' } });
+    fireEvent.change(screen.getByLabelText('Your email'), { target: { value: 'not-an-email' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Run 1 invoice' }));
+    expect(screen.getByRole('alert').textContent).toContain('Enter a valid email address');
   });
 
   test('sample runs need a name and email, then start on the server and open the run', async () => {
@@ -31,15 +53,16 @@ describe('UploadPage', () => {
     const ten = screen.getByRole('button', {
       name: /Start Quick mix - 10 invoices/,
     }) as HTMLButtonElement;
-    expect(ten.disabled).toBe(true);
-    expect(screen.getByRole('button', { name: /Start Full mix - 20 invoices/ })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /50/ })).toBeNull();
+    fireEvent.click(ten);
+    expect(screen.getByRole('alert').textContent).toContain(
+      'Enter your name and email before starting the run.',
+    );
 
     fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Asha Rao' } });
     fireEvent.change(screen.getByLabelText('Your email'), {
       target: { value: 'asha@company.example' },
     });
-    expect(ten.disabled).toBe(false);
     fireEvent.click(ten);
 
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/runs/run-1'));

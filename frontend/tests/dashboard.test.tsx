@@ -399,11 +399,15 @@ describe('Dashboard findings', () => {
     render(<RunsPage />);
 
     fireEvent.click(await screen.findByRole('tab', { name: 'Findings' }));
-    fireEvent.change(await screen.findByLabelText('Outcome'), { target: { value: 'REJECT' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Outcome' }));
+    expect(screen.getByRole('listbox', { name: 'Outcome' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('option', { name: 'Rejected' }));
+    expect(screen.queryByRole('listbox', { name: 'Outcome' })).toBeNull();
     await waitFor(() =>
       expect(fetchState.dashboardUrls.some((url) => url.includes('decision=REJECT'))).toBe(true),
     );
-    fireEvent.change(screen.getByLabelText('Currency'), { target: { value: 'USD' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Currency' }));
+    fireEvent.click(screen.getByRole('option', { name: 'USD' }));
     await waitFor(() =>
       expect(
         fetchState.dashboardUrls.some(
@@ -412,8 +416,101 @@ describe('Dashboard findings', () => {
       ).toBe(true),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
-    await waitFor(() => expect(screen.queryByLabelText('Outcome')).toHaveProperty('value', ''));
-    expect(screen.queryByLabelText('Currency')).toHaveProperty('value', '');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Outcome' }).textContent).toContain('All outcomes'),
+    );
+    expect(screen.getByRole('button', { name: 'Currency' }).textContent).toContain(
+      'All currencies',
+    );
+  });
+
+  test('closes an open dropdown with Escape and picks with the keyboard', async () => {
+    render(<RunsPage />);
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'Findings' }));
+    const trigger = await screen.findByRole('button', { name: 'Outcome' });
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+    expect(screen.getByRole('listbox', { name: 'Outcome' })).toBeTruthy();
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+    expect(trigger.textContent).toContain('Held');
+    fireEvent.keyDown(trigger, { key: 'Escape' });
+    expect(screen.queryByRole('listbox', { name: 'Outcome' })).toBeNull();
+    fireEvent.keyDown(trigger, { key: 'Enter' });
+    expect(screen.getByRole('listbox', { name: 'Outcome' })).toBeTruthy();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole('listbox', { name: 'Outcome' })).toBeNull();
+  });
+
+  test('lets a past run be chosen for the charts and follows the dashboard selection', async () => {
+    fetchState.runs = [runOne];
+    fetchState.runDashboard = {
+      totalInvoices: 4,
+      pending: 0,
+      byDecision: { APPROVE: 1, HOLD: 2, REJECT: 1, CORRECTION_REQUESTED: 0 },
+      amountsOnHold: [{ currency: 'INR', amount: 590000 }],
+      fraudHolds: 0,
+      batches: 1,
+      currencies: ['INR'],
+      findings: [
+        { code: 'DUPLICATE', invoices: 1, amounts: [{ currency: 'INR', amount: 590000 }] },
+      ],
+      vendorsAtRisk: [],
+    };
+    render(<RunsPage />);
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'Findings' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Choose runs' }));
+    const pick = await screen.findByRole('checkbox', { name: /Asha Rao/ });
+    fireEvent.click(pick);
+
+    await waitFor(() =>
+      expect(fetchState.dashboardUrls.some((url) => url.includes('batchId=run-1'))).toBe(true),
+    );
+    const rules = await screen.findByRole('region', { name: 'Findings by rule' });
+    await waitFor(() => expect(within(rules).getByText('DUPLICATE')).toBeTruthy());
+    expect(screen.getByRole('button', { name: 'Choose runs' }).textContent).toContain(
+      'Run from Asha Rao',
+    );
+    expect(screen.getByText(/Showing figures for the run from Asha Rao/)).toBeTruthy();
+  });
+
+  test('shows run names, emails and lets several runs be charted together', async () => {
+    const runTwo = {
+      ...runOne,
+      id: 'run-2',
+      name: 'Month end import',
+      submitterName: 'Meera Nair',
+      submitterEmail: 'meera@company.example',
+    };
+    fetchState.runs = [runOne, runTwo];
+    fetchState.runDashboard = {
+      totalInvoices: 4,
+      pending: 0,
+      byDecision: { APPROVE: 1, HOLD: 2, REJECT: 1, CORRECTION_REQUESTED: 0 },
+      amountsOnHold: [{ currency: 'INR', amount: 590000 }],
+      fraudHolds: 0,
+      batches: 1,
+      currencies: ['INR'],
+      findings: [
+        { code: 'DUPLICATE', invoices: 1, amounts: [{ currency: 'INR', amount: 590000 }] },
+      ],
+      vendorsAtRisk: [],
+    };
+    render(<RunsPage />);
+
+    expect(await screen.findByText('Month end import')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Findings' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Choose runs' }));
+    expect(screen.getByText(/meera@company.example/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('checkbox', { name: /Asha Rao/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /Meera Nair/ }));
+
+    await waitFor(() =>
+      expect(fetchState.dashboardUrls.some((url) => url.includes('batchIds=run-1%2Crun-2'))).toBe(
+        true,
+      ),
+    );
+    expect(screen.getByRole('button', { name: 'Choose runs' }).textContent).toContain('2 runs');
   });
 
   test('says when the filters match nothing and keeps the filters visible', async () => {
@@ -422,10 +519,11 @@ describe('Dashboard findings', () => {
     fireEvent.click(await screen.findByRole('tab', { name: 'Findings' }));
     expect(await screen.findByRole('region', { name: 'Share of findings by rule' })).toBeTruthy();
     fetchState.dashboard = { ...summary, findings: [], vendorsAtRisk: [] };
-    fireEvent.change(screen.getByLabelText('Outcome'), { target: { value: 'REJECT' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Outcome' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Rejected' }));
 
     expect(await screen.findByText('No findings match these filters')).toBeTruthy();
-    expect(screen.getByLabelText('Outcome')).toHaveProperty('value', 'REJECT');
+    expect(screen.getByRole('button', { name: 'Outcome' }).textContent).toContain('Rejected');
     expect(screen.getByRole('button', { name: 'Clear filters' })).toBeTruthy();
   });
 });

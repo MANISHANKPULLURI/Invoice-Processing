@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import type { AppContext } from '../interfaces/app-context';
 import { uploadFieldsSchema } from '../schemas/request.schema';
-import { buildBatchReport } from '../services/report.service';
+import { buildBatchReport, reportFileName } from '../services/report.service';
 import {
   createUploadedBatch,
   getBatchDetail,
@@ -73,9 +73,10 @@ export async function downloadBatchReportController(
   const detail = await getBatchDetail(context, routeParam(req, 'id'));
   const pdf = await buildBatchReport(detail, await context.repos.vendors.list());
   res.setHeader('Content-Type', 'application/pdf');
+  const fileName = reportFileName(detail);
   res.setHeader(
     'Content-Disposition',
-    `attachment; filename="batch-report-${detail.id.slice(0, 8)}.pdf"`,
+    `attachment; filename="${fileName}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
   );
   res.send(Buffer.from(pdf));
 }

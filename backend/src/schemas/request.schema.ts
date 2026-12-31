@@ -4,6 +4,7 @@ import { processingStatusSchema, reviewActionSchema } from './workflow.schema';
 export const uploadFieldsSchema = z.object({
   submitterName: z.string().trim().min(1, 'Submitter name is required.').max(120),
   submitterEmail: z.email('Enter a valid submitter email.'),
+  runName: z.string().trim().max(120, 'Keep the run name under 120 characters.').optional(),
 });
 export type UploadFields = z.infer<typeof uploadFieldsSchema>;
 
@@ -24,6 +25,7 @@ export type ReviewRequest = z.infer<typeof reviewRequestSchema>;
 
 export const dashboardQuerySchema = z.object({
   batchId: z.string().min(1).optional(),
+  batchIds: z.string().max(4000).optional(),
   decision: z.enum(['HOLD', 'REJECT']).optional(),
   currency: z.string().trim().min(1).max(8).optional(),
 });

@@ -19,10 +19,12 @@ export function useDashboard(
   batchId: string | null,
   decision = '',
   currency = '',
+  batchIds: string[] = [],
 ): PollState<DashboardSummary> {
+  const ids = batchIds.join(',');
   const load = useCallback(
-    () => getDashboard(batchId, { decision, currency }),
-    [batchId, decision, currency],
+    () => getDashboard(batchId, { decision, currency, batchIds: ids === '' ? [] : ids.split(',') }),
+    [batchId, decision, currency, ids],
   );
   return usePolling(load, neverDone, 4000);
 }
