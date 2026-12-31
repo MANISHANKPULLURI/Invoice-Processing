@@ -7,7 +7,7 @@
   <img alt="TypeScript" src="https://img.shields.io/badge/language-TypeScript%20strict-2563eb?style=flat-square" />
   <img alt="Next.js" src="https://img.shields.io/badge/web-Next.js%2016-111418?style=flat-square" />
   <img alt="Redis" src="https://img.shields.io/badge/queue-BullMQ%20and%20Redis-dc382d?style=flat-square" />
-  <img alt="Tests" src="https://img.shields.io/badge/tests-307%20passing-059669?style=flat-square" />
+  <img alt="Tests" src="https://img.shields.io/badge/tests-310%20passing-059669?style=flat-square" />
 </p>
 
 # Invoice Processing
@@ -215,7 +215,7 @@ Every outcome can be traced from the decision back to the document.
 | Required samples | All five samples produce the expected outcome: approve, hold for a missing number, reject a duplicate, hold an overrun, hold a changed bank account. |
 | Larger batches | A live batch of 50 generated invoices with known expected results matched on 47 of 50 using a free AI quota. Anything the AI could not read was held for a person, which is the safe fallback. |
 | Layout variety | Eight sample PDFs with clearly different layouts, including scans, tables and centred and compact styles. |
-| Test coverage | 307 automated tests: 196 backend tests, including full integration runs, and 111 interface tests. |
+| Test coverage | 310 automated tests: 196 backend tests, including full integration runs, and 114 interface tests. |
 | Quality gate | Lint, format, typecheck, tests and build pass in CI for both apps with a real Redis service. |
 | Responsiveness | The interface fits one screen on laptops with inner panels that scroll, and adapts to tablets and phones. It supports light and dark mode and keyboard use. |
 | Deployability | A single container image runs the whole product, with a smoke test that checks all five samples against the live site. |

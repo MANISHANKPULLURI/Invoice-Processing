@@ -16,10 +16,11 @@ export function usePolling<T>(
   load: () => Promise<T>,
   isDone: (data: T) => boolean,
   intervalMs: number,
+  initialData: T | null = null,
 ): PollState<T> {
-  const [data, setData] = useState<T | null>(null);
+  const [data, setData] = useState<T | null>(initialData);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(initialData === null);
   const [tick, setTick] = useState(0);
 
   useEffect(() => {

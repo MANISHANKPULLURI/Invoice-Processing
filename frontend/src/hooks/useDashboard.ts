@@ -13,9 +13,16 @@ function neverDone(): boolean {
 }
 
 /**
- * Polls the dashboard counts every 4 seconds, for every run or for the selected one.
+ * Polls the dashboard counts every 4 seconds, for every run or for the selected one, with optional insight filters.
  */
-export function useDashboard(batchId: string | null): PollState<DashboardSummary> {
-  const load = useCallback(() => getDashboard(batchId), [batchId]);
+export function useDashboard(
+  batchId: string | null,
+  decision = '',
+  currency = '',
+): PollState<DashboardSummary> {
+  const load = useCallback(
+    () => getDashboard(batchId, { decision, currency }),
+    [batchId, decision, currency],
+  );
   return usePolling(load, neverDone, 4000);
 }

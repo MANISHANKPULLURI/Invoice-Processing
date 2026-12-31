@@ -16,6 +16,7 @@ export const emptyDashboard = {
   batches: 0,
   findings: [],
   vendorsAtRisk: [],
+  currencies: [],
 };
 export const fetchState: {
   runs: unknown[];

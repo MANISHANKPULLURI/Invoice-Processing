@@ -24,6 +24,8 @@ export type ReviewRequest = z.infer<typeof reviewRequestSchema>;
 
 export const dashboardQuerySchema = z.object({
   batchId: z.string().min(1).optional(),
+  decision: z.enum(['HOLD', 'REJECT']).optional(),
+  currency: z.string().trim().min(1).max(8).optional(),
 });
 
 export const listInvoicesQuerySchema = z.object({

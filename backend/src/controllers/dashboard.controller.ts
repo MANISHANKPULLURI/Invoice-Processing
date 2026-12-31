@@ -9,6 +9,7 @@ import {
   type FindingSummary,
   type VendorRisk,
 } from '../services/insights.service';
+import { DEFAULT_CURRENCY } from '../utils/currency';
 import { MoneyTally, type MoneyTotal } from '../utils/money-totals';
 import { parseInput } from '../utils/validate';
 
@@ -21,6 +22,7 @@ export interface DashboardSummary {
   batches: number;
   findings: FindingSummary[];
   vendorsAtRisk: VendorRisk[];
+  currencies: string[];
 }
 
 /**
@@ -31,7 +33,7 @@ export async function getDashboardController(
   req: Request,
   res: Response,
 ): Promise<void> {
-  const { batchId } = parseInput(dashboardQuerySchema, req.query);
+  const { batchId, decision, currency } = parseInput(dashboardQuerySchema, req.query);
   const [allInvoices, allBatches] = await Promise.all([
     context.repos.invoices.list(),
     context.repos.batches.list(),
@@ -68,6 +70,22 @@ export async function getDashboardController(
       }
     }
   }
+  const currencyOf = (invoice: (typeof invoices)[number]): string =>
+    invoice.fields?.currency ?? DEFAULT_CURRENCY;
+  const filtered = invoices.filter(
+    (invoice) =>
+      (decision === undefined || invoice.decision === decision) &&
+      (currency === undefined || currencyOf(invoice) === currency.toUpperCase()),
+  );
+  const currencies = [...new Set(invoices.map(currencyOf))].sort((a, b) => {
+    if (a === DEFAULT_CURRENCY) {
+      return -1;
+    }
+    if (b === DEFAULT_CURRENCY) {
+      return 1;
+    }
+    return a.localeCompare(b);
+  });
   const summary: DashboardSummary = {
     totalInvoices: invoices.length,
     pending,
@@ -75,8 +93,9 @@ export async function getDashboardController(
     amountsOnHold: onHold.totals(),
     fraudHolds,
     batches: batches.length,
-    findings: summariseFindings(invoices),
-    vendorsAtRisk: summariseVendorsAtRisk(invoices),
+    findings: summariseFindings(filtered),
+    vendorsAtRisk: summariseVendorsAtRisk(filtered),
+    currencies,
   };
   res.json(summary);
 }

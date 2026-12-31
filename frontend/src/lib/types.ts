@@ -144,6 +144,7 @@ export interface DashboardSummary {
   batches: number;
   findings: Array<{ code: string; invoices: number; amounts: MoneyTotal[] }>;
   vendorsAtRisk: Array<{ vendor: string; invoices: number; amounts: MoneyTotal[] }>;
+  currencies: string[];
 }
 
 export interface InvoicePage {

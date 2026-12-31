@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { useReviewQueue } from '../hooks/useReviewQueue';
 import { useRuns } from '../hooks/useRuns';
 import { formatTime } from '../lib/format';
-import { Icon } from './Icon';
 import { InsightsPanel } from './InsightsPanel';
 import { InvoiceFeed } from './InvoiceFeed';
 import { ReviewQueueList } from './ReviewQueueList';

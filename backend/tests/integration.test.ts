@@ -792,7 +792,32 @@ describe('batch pipeline', () => {
     expect(dashboard.body).toMatchObject({
       totalInvoices: 3,
       amountsOnHold: [{ currency: 'USD', amount: 630000 }],
+      currencies: ['INR', 'EUR', 'USD'],
     });
+
+    const rejectedOnly = await request(harness.app).get(
+      `/api/dashboard?batchId=${batchId}&decision=REJECT&currency=EUR`,
+    );
+    expect(rejectedOnly.body).toMatchObject({
+      totalInvoices: 3,
+      currencies: ['INR', 'EUR', 'USD'],
+    });
+    const euroFindings = (
+      rejectedOnly.body as { findings: Array<{ code: string; amounts: unknown }> }
+    ).findings;
+    expect(euroFindings.every((finding) => JSON.stringify(finding.amounts).includes('EUR'))).toBe(
+      true,
+    );
+    expect(euroFindings.every((finding) => !JSON.stringify(finding.amounts).includes('USD'))).toBe(
+      true,
+    );
+    expect(euroFindings.map((finding) => finding.code)).toContain('DOC_RECEIPT');
+    expect(euroFindings.map((finding) => finding.code)).not.toContain('OVER_PO_LIMIT');
+    expect(
+      (rejectedOnly.body as { vendorsAtRisk: Array<{ vendor: string }> }).vendorsAtRisk.map(
+        (vendor) => vendor.vendor,
+      ),
+    ).toEqual(['Fabrikam GmbH']);
 
     const runs = await request(harness.app).get('/api/batches');
     expect(

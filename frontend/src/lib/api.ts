@@ -100,11 +100,29 @@ export async function listBatches(): Promise<BatchSummary[]> {
   return result.items;
 }
 
+export interface DashboardFilters {
+  decision?: string;
+  currency?: string;
+}
+
 /**
- * Loads the dashboard counts across all uploaded invoices, or for one run when a run id is given.
+ * Loads the dashboard counts across all uploaded invoices, or for one run when a run id is given, with optional insight filters.
  */
-export function getDashboard(batchId: string | null = null): Promise<DashboardSummary> {
-  const query = batchId === null ? '' : `?batchId=${encodeURIComponent(batchId)}`;
+export function getDashboard(
+  batchId: string | null = null,
+  filters: DashboardFilters = {},
+): Promise<DashboardSummary> {
+  const params = new URLSearchParams();
+  if (batchId !== null) {
+    params.set('batchId', batchId);
+  }
+  if (filters.decision) {
+    params.set('decision', filters.decision);
+  }
+  if (filters.currency) {
+    params.set('currency', filters.currency);
+  }
+  const query = params.size === 0 ? '' : `?${params.toString()}`;
   return request<DashboardSummary>(`/api/dashboard${query}`);
 }
 

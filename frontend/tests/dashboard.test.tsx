@@ -58,6 +58,7 @@ const summary = {
   amountsOnHold: [{ currency: 'INR', amount: 22543900 }],
   fraudHolds: 2,
   batches: 3,
+  currencies: ['INR', 'USD'],
   findings: [
     { code: 'OVER_PO_LIMIT', invoices: 6, amounts: [{ currency: 'INR', amount: 9000000 }] },
     { code: 'BANK_MISMATCH', invoices: 2, amounts: [{ currency: 'INR', amount: 1650000 }] },
@@ -378,5 +379,53 @@ describe('Dashboard findings', () => {
     fireEvent.click(await screen.findByRole('tab', { name: 'Findings' }));
 
     expect(await screen.findByText('No findings')).toBeTruthy();
+  });
+
+  test('draws a pie chart and a bar chart of findings with legends', async () => {
+    render(<RunsPage />);
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'Findings' }));
+
+    const pie = await screen.findByRole('region', { name: 'Share of findings by rule' });
+    expect(within(pie).getByRole('img', { name: /Pie chart of findings by rule/ })).toBeTruthy();
+    expect(within(pie).getByText('75%')).toBeTruthy();
+    expect(within(pie).getByText('25%')).toBeTruthy();
+    const bars = screen.getByRole('region', { name: 'Invoices per rule chart' });
+    expect(within(bars).getByRole('list', { name: 'Bar chart of invoices per rule' })).toBeTruthy();
+    expect(within(bars).getByText('6 invoices')).toBeTruthy();
+  });
+
+  test('sends the chosen outcome and currency to the server and clears them again', async () => {
+    render(<RunsPage />);
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'Findings' }));
+    fireEvent.change(await screen.findByLabelText('Outcome'), { target: { value: 'REJECT' } });
+    await waitFor(() =>
+      expect(fetchState.dashboardUrls.some((url) => url.includes('decision=REJECT'))).toBe(true),
+    );
+    fireEvent.change(screen.getByLabelText('Currency'), { target: { value: 'USD' } });
+    await waitFor(() =>
+      expect(
+        fetchState.dashboardUrls.some(
+          (url) => url.includes('decision=REJECT') && url.includes('currency=USD'),
+        ),
+      ).toBe(true),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    await waitFor(() => expect(screen.queryByLabelText('Outcome')).toHaveProperty('value', ''));
+    expect(screen.queryByLabelText('Currency')).toHaveProperty('value', '');
+  });
+
+  test('says when the filters match nothing and keeps the filters visible', async () => {
+    render(<RunsPage />);
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'Findings' }));
+    expect(await screen.findByRole('region', { name: 'Share of findings by rule' })).toBeTruthy();
+    fetchState.dashboard = { ...summary, findings: [], vendorsAtRisk: [] };
+    fireEvent.change(screen.getByLabelText('Outcome'), { target: { value: 'REJECT' } });
+
+    expect(await screen.findByText('No findings match these filters')).toBeTruthy();
+    expect(screen.getByLabelText('Outcome')).toHaveProperty('value', 'REJECT');
+    expect(screen.getByRole('button', { name: 'Clear filters' })).toBeTruthy();
   });
 });
