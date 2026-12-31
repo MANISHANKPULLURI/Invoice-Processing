@@ -266,7 +266,7 @@ export const baseSamples: DefinedSample[] = [
     bankAccount: orion.bankAccount,
     ifsc: orion.ifsc,
     expectedDecision: 'REJECT',
-    expectedFailedChecks: ['DUPLICATE', 'OVER_PO_LIMIT'],
+    expectedFailedChecks: ['DUPLICATE', 'ITEM_MISMATCH', 'OVER_PO_LIMIT'],
   },
   {
     fileName: '04-split-po.pdf',
@@ -285,7 +285,7 @@ export const baseSamples: DefinedSample[] = [
     bankAccount: deccan.bankAccount,
     ifsc: deccan.ifsc,
     expectedDecision: 'HOLD',
-    expectedFailedChecks: ['OVER_PO_LIMIT'],
+    expectedFailedChecks: ['ITEM_MISMATCH', 'OVER_PO_LIMIT'],
   },
   {
     fileName: '05-bank-change.pdf',
@@ -365,7 +365,7 @@ export const baseSamples: DefinedSample[] = [
     ifsc: orion.ifsc,
     note: 'Payment due within 15 days.',
     expectedDecision: 'HOLD',
-    expectedFailedChecks: ['OVER_PO_LIMIT'],
+    expectedFailedChecks: ['ITEM_MISMATCH', 'OVER_PO_LIMIT'],
   },
   {
     fileName: '09-extra-deccan-compact.pdf',

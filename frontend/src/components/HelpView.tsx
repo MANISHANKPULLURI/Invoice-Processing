@@ -4,8 +4,10 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { BULK_SETS, CHECK_INFO, SAMPLE_INFO } from '../lib/labels';
+import { EDGE_CASES } from '../lib/edge-cases';
 import { CHECK_ORDER, GLOSSARY, HELP_TOPICS, describeFrom } from '../lib/help';
 import { Icon } from './Icon';
+import { UiShowcase } from './UiShowcase';
 import { PageNav, type NavTarget } from './PageNav';
 
 /**
@@ -27,7 +29,18 @@ const OUTCOME_LOOK = {
   Reject: 'bg-red-50 text-red-900 ring-red-600/25',
   Hold: 'bg-amber-50 text-amber-900 ring-amber-600/25',
   'Hold, fraud risk': 'bg-red-50 text-red-900 ring-red-600/25',
+  Passes: 'bg-emerald-50 text-emerald-900 ring-emerald-600/25',
+  'Reject or hold': 'bg-amber-50 text-amber-900 ring-amber-600/25',
+  'Strictest wins': 'bg-accent-50 text-accent-700 ring-accent-500/25',
+  'Checked normally': 'bg-accent-50 text-accent-700 ring-accent-500/25',
 };
+
+/**
+ * Delays each card a little after the one before it, so a list slides in from the top.
+ */
+function cardDelay(index: number): { animationDelay: string } {
+  return { animationDelay: `${Math.min(index, 8) * 45}ms` };
+}
 
 /**
  * Shows a short boxed paragraph with a heading.
@@ -69,6 +82,7 @@ function StartTopic() {
         This app checks vendor invoices before you pay them. AI reads the fields from each PDF.
         Fixed rules decide. The AI never makes the decision.
       </p>
+      <UiShowcase />
       <ol className="grid gap-3 sm:grid-cols-2">
         {steps.map((step, index) => (
           <li key={step.title} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
@@ -85,6 +99,14 @@ function StartTopic() {
           </li>
         ))}
       </ol>
+      <p className="text-sm text-slate-600">
+        Every check is explained under The 15 checks. Thresholds such as tolerance and the approval
+        limit can be changed in{' '}
+        <Link href="/settings" className="font-semibold text-accent-700 hover:underline">
+          Settings
+        </Link>
+        , and every run can be downloaded as a PDF report.
+      </p>
     </div>
   );
 }
@@ -129,14 +151,15 @@ function ChecksTopic({ focus }: { focus: string }) {
         skipped when the information it needs is missing.
       </p>
       <ul className="space-y-3">
-        {CHECK_ORDER.map((check) => {
+        {CHECK_ORDER.map((check, index) => {
           const info = CHECK_INFO[check.code];
           const focused = focus === `check-${check.code}`;
           return (
             <li
               key={check.code}
               id={`check-${check.code}`}
-              className={`rounded-xl border bg-surface p-4 ${
+              style={cardDelay(index)}
+              className={`card-in rounded-xl border bg-surface p-4 ${
                 focused ? 'border-accent-500 ring-2 ring-accent-500/40' : 'border-slate-200'
               }`}
             >
@@ -160,6 +183,62 @@ function ChecksTopic({ focus }: { focus: string }) {
           );
         })}
       </ul>
+    </div>
+  );
+}
+
+/**
+ * Shows the situations where the app behaves differently from the straightforward approval.
+ */
+function EdgeCasesTopic() {
+  const total = EDGE_CASES.reduce((sum, group) => sum + group.cases.length, 0);
+  return (
+    <div className="space-y-5">
+      <p className="text-slate-700">
+        {total} situations where the app has to do more than approve. Each one is covered by an
+        automated test.
+      </p>
+      {EDGE_CASES.map((group, groupIndex) => {
+        const before = EDGE_CASES.slice(0, groupIndex).reduce(
+          (sum, item) => sum + item.cases.length,
+          0,
+        );
+        return (
+          <section key={group.group} aria-label={group.group} className="space-y-3">
+            <h3 className="text-sm font-semibold text-slate-900">{group.group}</h3>
+            <ul className="grid gap-3 xl:grid-cols-2">
+              {group.cases.map((item, index) => (
+                <li
+                  key={item.title}
+                  style={cardDelay(index)}
+                  className="card-in flex gap-3 rounded-xl border border-slate-200 bg-surface p-4 transition-colors hover:border-accent-300"
+                >
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-500 text-xs font-bold text-white">
+                    {before + index + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h4 className="text-sm font-semibold text-slate-900">{item.title}</h4>
+                      <span
+                        className={`rounded-sm px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${OUTCOME_LOOK[item.outcome]}`}
+                      >
+                        {item.outcome}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-sm text-slate-600">{item.situation}</p>
+                    <p className="mt-2 text-sm text-slate-800">{item.result}</p>
+                    {item.sample ? (
+                      <p className="mt-2 text-xs font-medium text-accent-700">
+                        Try the sample: {item.sample}
+                      </p>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
     </div>
   );
 }
@@ -383,6 +462,7 @@ export function HelpView() {
             {topicId === 'start' ? <StartTopic /> : null}
             {topicId === 'outcomes' ? <OutcomesTopic /> : null}
             {topicId === 'checks' ? <ChecksTopic focus={hash} /> : null}
+            {topicId === 'edge-cases' ? <EdgeCasesTopic /> : null}
             {topicId === 'result' ? <ResultTopic /> : null}
             {topicId === 'terms' ? <TermsTopic /> : null}
             {topicId === 'samples' ? <SamplesTopic /> : null}

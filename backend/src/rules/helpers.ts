@@ -128,6 +128,27 @@ export function computeTolerance(
 }
 
 /**
+ * Lists the other approved invoices on a PO that are in the PO's currency.
+ */
+export function approvedFieldsForPo(
+  context: CheckContext,
+  poNumber: string,
+  currency: string = DEFAULT_CURRENCY,
+): InvoiceFields[] {
+  const target = normalizePoNumber(poNumber);
+  return context.invoices.flatMap((invoice) =>
+    invoice.id !== context.invoiceId &&
+    invoice.decision === 'APPROVE' &&
+    invoice.fields !== null &&
+    invoice.fields.poNumber !== null &&
+    normalizePoNumber(invoice.fields.poNumber) === target &&
+    currencyOf(invoice.fields) === currency
+      ? [invoice.fields]
+      : [],
+  );
+}
+
+/**
  * Sums totals of approved invoices on a PO in the PO's currency, ignoring the invoice being checked.
  */
 export function approvedTotalForPo(
@@ -135,21 +156,11 @@ export function approvedTotalForPo(
   poNumber: string,
   currency: string = DEFAULT_CURRENCY,
 ): number {
-  const target = normalizePoNumber(poNumber);
-  return context.invoices
-    .filter(
-      (invoice) =>
-        invoice.id !== context.invoiceId &&
-        invoice.decision === 'APPROVE' &&
-        invoice.fields !== null &&
-        invoice.fields.poNumber !== null &&
-        normalizePoNumber(invoice.fields.poNumber) === target &&
-        currencyOf(invoice.fields) === currency &&
-        invoice.fields.total !== null,
-    )
-    .reduce((sum, invoice) => sum + (invoice.fields?.total ?? 0), 0);
+  return approvedFieldsForPo(context, poNumber, currency).reduce(
+    (sum, fields) => sum + (fields.total ?? 0),
+    0,
+  );
 }
-
 /**
  * Checks whether two extracted invoices refer to the same vendor.
  */

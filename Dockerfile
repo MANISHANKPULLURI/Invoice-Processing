@@ -34,6 +34,7 @@ RUN bun -e "const pdf = await import('./src/services/pdf'); for (const name of [
 WORKDIR /app/web
 COPY --from=web /app/.next/standalone ./
 COPY --from=web /app/.next/static ./.next/static
+COPY --from=web /app/public ./public
 COPY deploy/start.sh /app/start.sh
 RUN chmod +x /app/start.sh
 EXPOSE 3000

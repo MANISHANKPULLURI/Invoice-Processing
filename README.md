@@ -7,7 +7,7 @@
   <img alt="TypeScript" src="https://img.shields.io/badge/language-TypeScript%20strict-2563eb?style=flat-square" />
   <img alt="Next.js" src="https://img.shields.io/badge/web-Next.js%2016-111418?style=flat-square" />
   <img alt="Redis" src="https://img.shields.io/badge/queue-BullMQ%20and%20Redis-dc382d?style=flat-square" />
-  <img alt="Tests" src="https://img.shields.io/badge/tests-316%20passing-059669?style=flat-square" />
+  <img alt="Tests" src="https://img.shields.io/badge/tests-322%20passing-059669?style=flat-square" />
 </p>
 
 # Invoice Processing
@@ -81,7 +81,21 @@ Four situations behave very differently from the happy path. Each has a bundled 
 
 The happy path, `01-clean.pdf`, is approved with all 15 checks passing.
 
-Further situations are covered by tests: two faults on one invoice, a total exactly at the approval limit, a total one rupee above it, the same file twice in one batch, a held invoice uploaded again, a corrected copy of a rejected invoice, a receipt, a proforma invoice, a non-invoice PDF, a corrupt file and an AI timeout.
+With the four above, these make 15 edge cases covered by automated tests. The Help page lists them all.
+
+| # | Further case | Result |
+| --- | --- | --- |
+| 5 | Quantity above the PO across split invoices | Hold |
+| 6 | Tax above the PO rate | Hold |
+| 7 | Total exactly at the approval limit | Passes |
+| 8 | Total one rupee above the limit | Hold for manager |
+| 9 | Two faults on one invoice | Both listed, strictest wins |
+| 10 | Same file twice in one batch | First approved, second rejected |
+| 11 | Held invoice uploaded again | Hold as possible duplicate |
+| 12 | Corrected copy after a correction request | Checked normally |
+| 13 | Receipt or proforma invoice | Reject or hold |
+| 14 | Corrupt file in a batch | Held, batch finishes |
+| 15 | AI timeout | Retried, then held |
 
 ## 4. How we approached it
 
@@ -147,7 +161,7 @@ Every rule runs on every invoice. Each returns a pass, a fail with severity, or 
 | 9 | `DUPLICATE` | Reject | The same vendor and normalised invoice number as an approved invoice |
 | 10 | `POSSIBLE_DUPLICATE` | Hold | A repeat of a held invoice, or the same vendor, total and date under another number |
 | 11 | `PO_INVALID` | Hold | A missing, unknown or foreign PO, with a suggested likely PO |
-| 12 | `ITEM_MISMATCH` | Hold | Items, quantities or rates beyond the PO |
+| 12 | `ITEM_MISMATCH` | Hold | Items or rates beyond the PO, tax above the PO rate, or quantity above the PO counting approved invoices |
 | 13 | `CHARGE_NOT_ALLOWED` | Hold | Delivery, packing or other charges the PO does not allow |
 | 14 | `OVER_PO_LIMIT` | Hold | Total spend on a PO above its total plus tolerance |
 | 15 | `ABOVE_APPROVAL_LIMIT` | Hold for a manager | A total above the approval limit |
@@ -215,7 +229,7 @@ Every outcome can be traced from the decision back to the document.
 | Required samples | All five samples produce the expected outcome: approve, hold for a missing number, reject a duplicate, hold an overrun, hold a changed bank account. |
 | Larger batches | A live batch of 50 generated invoices with known expected results matched on 47 of 50 using a free AI quota. Anything the AI could not read was held for a person, which is the safe fallback. |
 | Layout variety | Eight sample PDFs with clearly different layouts, including scans, tables and centred and compact styles. |
-| Test coverage | 316 automated tests: 198 backend tests, including full integration runs, and 118 interface tests. |
+| Test coverage | 322 automated tests: 200 backend tests, including full integration runs, and 122 interface tests. |
 | Quality gate | Lint, format, typecheck, tests and build pass in CI for both apps with a real Redis service. |
 | Responsiveness | The interface fits one screen on laptops with inner panels that scroll, and adapts to tablets and phones. It supports light and dark mode and keyboard use. |
 | Deployability | A single container image runs the whole product, with a smoke test that checks all five samples against the live site. |

@@ -7,6 +7,7 @@ export const HELP_TOPICS: HelpTopic[] = [
   { id: 'start', title: 'Start here' },
   { id: 'outcomes', title: 'Approve, hold, reject' },
   { id: 'checks', title: 'The 15 checks' },
+  { id: 'edge-cases', title: 'Edge cases' },
   { id: 'result', title: 'Reading a result' },
   { id: 'terms', title: 'Terms explained' },
   { id: 'samples', title: 'Sample invoices' },
@@ -66,7 +67,7 @@ export const CHECK_ORDER: Array<{ code: string; outcome: CheckOutcome; then: str
   {
     code: 'ITEM_MISMATCH',
     outcome: 'Hold',
-    then: 'Ask the vendor to correct items, quantities or rates to match the PO.',
+    then: 'Ask the vendor to correct items, quantities, rates or tax, or have the buyer amend the PO. Earlier approved invoices on the PO count towards the quantity.',
   },
   {
     code: 'CHARGE_NOT_ALLOWED',

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   useEffect,
@@ -379,6 +380,15 @@ export function UploadForm({ nextLabel }: { nextLabel?: string }) {
             <>
               <p className="border-b border-slate-100 px-4 py-2 text-xs text-slate-600">
                 Select as many as you like, then press Run on the left. {addedNames.size} selected.
+              </p>
+              <p className="mx-4 mt-3 mb-1 rounded-lg border border-accent-200 bg-accent-50 px-3 py-2 text-xs text-slate-900">
+                <span className="font-semibold">Note: </span>
+                once a sample is approved, running it again shows it as a duplicate. To repeat it,
+                reset the demo data in{' '}
+                <Link href="/settings" className="font-semibold text-accent-700 hover:underline">
+                  Settings
+                </Link>
+                , or upload your own PDF.
               </p>
               <ul className="divide-y divide-slate-100">
                 {samples.map((sample) => {

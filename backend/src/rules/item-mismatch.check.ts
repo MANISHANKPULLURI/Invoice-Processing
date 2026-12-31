@@ -1,7 +1,10 @@
-import { formatMoney } from '../utils/currency';
+import type { InvoiceFields } from '../schemas/invoice.schema';
+import type { PurchaseOrder } from '../schemas/procurement.schema';
+import { exponentOf, formatMoney } from '../utils/currency';
 import { normalizeItemName } from '../utils/normalize';
-import type { Check } from './check';
+import type { Check, CheckContext } from './check';
 import {
+  approvedFieldsForPo,
   currencyMismatchReason,
   failResult,
   getValidPurchaseOrder,
@@ -14,6 +17,51 @@ interface ItemProblem {
   text: string;
   invoiceValue: string;
   expectedValue: string;
+}
+
+/**
+ * Adds up the quantity of each item already billed on approved invoices for a PO.
+ */
+function approvedQuantities(context: CheckContext, order: PurchaseOrder): Map<string, number> {
+  const billed = new Map<string, number>();
+  for (const fields of approvedFieldsForPo(context, order.poNumber, poCurrency(order))) {
+    for (const line of fields.lineItems) {
+      if (line.description !== null && line.quantity !== null) {
+        const key = normalizeItemName(line.description);
+        billed.set(key, (billed.get(key) ?? 0) + line.quantity);
+      }
+    }
+  }
+  return billed;
+}
+
+/**
+ * Finds tax charged at a higher rate than the one built into the PO total.
+ */
+function taxProblem(fields: InvoiceFields, order: PurchaseOrder): ItemProblem | null {
+  const base = order.items.reduce(
+    (sum, item) => sum + Math.round(item.quantity * item.unitRatePaise),
+    0,
+  );
+  const orderTax = order.totalPaise - base;
+  if (order.allowExtraCharges || base <= 0 || orderTax <= 0) {
+    return null;
+  }
+  if (fields.tax === null || fields.subtotal === null) {
+    return null;
+  }
+  const taxable = fields.subtotal - (fields.discount ?? 0);
+  const allowed = Math.round((taxable * orderTax) / base);
+  if (fields.tax <= allowed + 10 ** exponentOf(poCurrency(order))) {
+    return null;
+  }
+  const money = (minor: number): string => formatMoney(minor, poCurrency(order));
+  const rate = Number(((orderTax * 100) / base).toFixed(2));
+  return {
+    text: `Tax ${money(fields.tax)} is above the ${rate} percent built into ${order.poNumber}, which allows ${money(allowed)}.`,
+    invoiceValue: money(fields.tax),
+    expectedValue: money(allowed),
+  };
 }
 
 export const itemMismatchCheck: Check = {
@@ -85,15 +133,23 @@ export const itemMismatchCheck: Check = {
       }
     }
 
+    const lineProblems = problems.length;
+    const billed = approvedQuantities(context, order);
     for (const [key, quantity] of quantityByItem) {
       const poItem = poItems.get(key);
-      if (poItem && quantity > poItem.quantity) {
+      const earlier = billed.get(key) ?? 0;
+      if (poItem && earlier + quantity > poItem.quantity) {
         problems.push({
-          text: `Total quantity ${quantity} for ${poItem.description} is above the PO quantity ${poItem.quantity}.`,
+          text: `Quantity ${quantity} for ${poItem.description}, with ${earlier} already approved, makes ${earlier + quantity}, above the PO quantity ${poItem.quantity}.`,
           invoiceValue: `${quantity}`,
-          expectedValue: `${poItem.quantity}`,
+          expectedValue: `${Math.max(0, poItem.quantity - earlier)}`,
         });
       }
+    }
+    const onlyQuantity = lineProblems === 0 && problems.length > 0;
+    const tax = taxProblem(context.fields, order);
+    if (tax !== null) {
+      problems.push(tax);
     }
 
     const first = problems[0];
@@ -104,7 +160,10 @@ export const itemMismatchCheck: Check = {
         message: problems.map((problem) => problem.text).join(' '),
         invoiceValue: first.invoiceValue,
         expectedValue: first.expectedValue,
-        nextAction: `Ask the vendor to correct the items, quantities or rates to match ${order.poNumber}.`,
+        nextAction:
+          onlyQuantity && tax === null
+            ? 'The buyer amends the PO or disputes the excess with the vendor before payment.'
+            : `Ask the vendor to correct the items, quantities, rates or tax to match ${order.poNumber}.`,
       });
     }
     return passResult('ITEM_MISMATCH', `All line items match ${order.poNumber}.`);

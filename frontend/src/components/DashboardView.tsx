@@ -1,24 +1,59 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useReviewQueue } from '../hooks/useReviewQueue';
 import { useRuns } from '../hooks/useRuns';
+import { readDashboardParams, writeDashboardParams } from '../lib/dashboard-params';
 import { formatTime } from '../lib/format';
 import { InsightsPanel } from './InsightsPanel';
 import { InvoiceFeed } from './InvoiceFeed';
 import { ReviewQueueList } from './ReviewQueueList';
 import { RunsView } from './RunsView';
+import { Loading } from './StatusMessage';
 import { SummaryStrip } from './SummaryStrip';
 import { Tabs } from './Tabs';
 
 /**
- * Shows the dashboard: totals across all invoices above a panel with the runs and every invoice.
+ * Subscribes to nothing, because being in the browser never changes after the first render.
+ */
+function subscribeNothing(): () => void {
+  return () => undefined;
+}
+
+/**
+ * Shows the dashboard once the browser can read the saved view from the address.
  */
 export function DashboardView() {
-  const [tab, setTab] = useState('runs');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const inBrowser = useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false,
+  );
+  return inBrowser ? <DashboardContent /> : <Loading label="Loading dashboard..." />;
+}
+
+/**
+ * Shows the dashboard: totals across all invoices above a panel with the runs and every invoice.
+ */
+function DashboardContent() {
+  const [tab, setTab] = useState(() => readDashboardParams().tab);
+  const [selectedId, setSelectedId] = useState<string | null>(
+    () => readDashboardParams().run || null,
+  );
   const { data } = useRuns();
   const selected = data?.find((run) => run.id === selectedId) ?? null;
+
+  useEffect(() => {
+    writeDashboardParams({ tab, run: selectedId ?? '' });
+  }, [tab, selectedId]);
+
+  /**
+   * Selects a run from the runs list and drops any previous multi-run insight filter.
+   */
+  function selectRun(id: string | null): void {
+    writeDashboardParams({ runs: '' });
+    setSelectedId(id);
+  }
 
   useEffect(() => {
     if (selectedId === null) {
@@ -88,7 +123,7 @@ export function DashboardView() {
           className="enter flex min-h-0 flex-1 flex-col"
           key={tab}
         >
-          {tab === 'runs' ? <RunsView selectedId={selectedId} onSelect={setSelectedId} /> : null}
+          {tab === 'runs' ? <RunsView selectedId={selectedId} onSelect={selectRun} /> : null}
           {tab === 'invoices' ? <InvoiceFeed batchId={selectedId} /> : null}
           {tab === 'insights' ? (
             <InsightsPanel batchId={selectedId} runs={data ?? []} onSelect={setSelectedId} />

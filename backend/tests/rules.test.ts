@@ -655,11 +655,36 @@ describe('ITEM_MISMATCH', () => {
     const check = getCheck(result, 'ITEM_MISMATCH');
 
     expect(check.status).toBe('FAIL');
-    expect(check.message).toContain(
-      'Total quantity 11 for Office chair is above the PO quantity 10',
-    );
+    expect(check.message).toContain('makes 11, above the PO quantity 10');
     expect(check.invoiceValue).toBe('11');
     expect(check.expectedValue).toBe('10');
+  });
+
+  test('counts quantities already approved on the PO across split invoices', () => {
+    const result = runDecision(makeContext({}, makeSplitPoFields()));
+    const check = getCheck(result, 'ITEM_MISMATCH');
+
+    expect(check.status).toBe('FAIL');
+    expect(check.message).toContain('with 70 already approved, makes 115');
+    expect(check.expectedValue).toBe('30');
+    expect(check.nextAction).toContain('The buyer amends the PO');
+    expect(failedCodes(result)).toEqual(['ITEM_MISMATCH', 'OVER_PO_LIMIT']);
+  });
+
+  test('holds tax above the rate built into the PO and allows one rupee of rounding', () => {
+    const over = getCheck(
+      runDecision(makeContext({}, { tax: 900101, total: 5900101 })),
+      'ITEM_MISMATCH',
+    );
+    const rounded = getCheck(
+      runDecision(makeContext({}, { tax: 900100, total: 5900100 })),
+      'ITEM_MISMATCH',
+    );
+
+    expect(over.status).toBe('FAIL');
+    expect(over.message).toContain('above the 18 percent built into PO-1001');
+    expect(over.expectedValue).toBe('₹9,000.00');
+    expect(rounded.status).toBe('PASS');
   });
 
   test('matches descriptions after lowercasing and collapsing spaces', () => {
@@ -740,7 +765,7 @@ describe('OVER_PO_LIMIT', () => {
     const result = runDecision(makeContext({}, makeSplitPoFields()));
     const check = getCheck(result, 'OVER_PO_LIMIT');
 
-    expect(failedCodes(result)).toEqual(['OVER_PO_LIMIT']);
+    expect(failedCodes(result)).toEqual(['ITEM_MISMATCH', 'OVER_PO_LIMIT']);
     expect(check.status).toBe('FAIL');
     expect(check.severity).toBe('HOLD');
     expect(check.message).toContain('PO-1004 total is ₹1,18,000.00');

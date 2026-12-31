@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useDashboard } from '../hooks/useDashboard';
+import { readDashboardParams, writeDashboardParams } from '../lib/dashboard-params';
 import { formatTime, totalsLines } from '../lib/format';
 import { CHECK_INFO } from '../lib/labels';
 import type { BatchSummary } from '../lib/types';
@@ -21,11 +22,25 @@ export function InsightsPanel({
   runs: BatchSummary[];
   onSelect: (batchId: string | null) => void;
 }) {
-  const [decision, setDecision] = useState('');
-  const [currency, setCurrency] = useState('');
-  const [selectedRuns, setSelectedRuns] = useState<string[]>(batchId === null ? [] : [batchId]);
+  const [decision, setDecision] = useState(() => readDashboardParams().decision);
+  const [currency, setCurrency] = useState(() => readDashboardParams().currency);
+  const [selectedRuns, setSelectedRuns] = useState<string[]>(() =>
+    batchId !== null
+      ? [batchId]
+      : readDashboardParams()
+          .runs.split(',')
+          .filter((id) => id !== ''),
+  );
   const [runsOpen, setRunsOpen] = useState(false);
   const { data, error, loading, reload } = useDashboard(batchId, decision, currency, selectedRuns);
+
+  useEffect(() => {
+    writeDashboardParams({
+      decision,
+      currency,
+      runs: selectedRuns.length === 1 && selectedRuns[0] === batchId ? '' : selectedRuns.join(','),
+    });
+  }, [decision, currency, selectedRuns, batchId]);
 
   if (loading && data === null) {
     return <Loading label="Loading findings..." />;

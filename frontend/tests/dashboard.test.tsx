@@ -1,8 +1,27 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import RunsPage from '../src/app/runs/page';
 import type { Invoice } from '../src/lib/types';
 import { emptyDashboard, fetchState } from './setup';
+
+/**
+ * Moves the test browser to a real address, so the page can rewrite it.
+ */
+function visit(path: string): void {
+  (window as unknown as { happyDOM: { setURL: (url: string) => void } }).happyDOM.setURL(
+    `http://localhost${path}`,
+  );
+}
+
+beforeEach(() => {
+  visit('/runs');
+});
+
+afterAll(() => {
+  (window as unknown as { happyDOM: { setURL: (url: string) => void } }).happyDOM.setURL(
+    'about:blank',
+  );
+});
 
 /**
  * Builds a decided invoice for the dashboard list.
@@ -525,5 +544,63 @@ describe('Dashboard findings', () => {
     expect(await screen.findByText('No findings match these filters')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Outcome' }).textContent).toContain('Rejected');
     expect(screen.getByRole('button', { name: 'Clear filters' })).toBeTruthy();
+  });
+});
+
+describe('Dashboard after a refresh', () => {
+  beforeEach(() => {
+    fetchState.runs = [runOne];
+    fetchState.dashboard = summary;
+    fetchState.runDashboard = {
+      totalInvoices: 4,
+      pending: 0,
+      byDecision: { APPROVE: 1, HOLD: 2, REJECT: 1, CORRECTION_REQUESTED: 0 },
+      amountsOnHold: [{ currency: 'INR', amount: 590000 }],
+      fraudHolds: 0,
+      batches: 1,
+      currencies: ['INR', 'USD'],
+      findings: [
+        { code: 'DUPLICATE', invoices: 1, amounts: [{ currency: 'INR', amount: 590000 }] },
+      ],
+      vendorsAtRisk: [],
+    };
+    fetchState.dashboardUrls = [];
+    visit('/runs?tab=insights&run=run-1&decision=REJECT&currency=USD');
+  });
+
+  afterEach(() => {
+    cleanup();
+    visit('/runs');
+  });
+
+  test('stays on the same tab, run and filters from the address', async () => {
+    render(<RunsPage />);
+
+    expect(await screen.findByRole('tab', { name: 'Findings' })).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        fetchState.dashboardUrls.some(
+          (url) =>
+            url.includes('batchId=run-1') &&
+            url.includes('decision=REJECT') &&
+            url.includes('currency=USD'),
+        ),
+      ).toBe(true),
+    );
+    expect(screen.getByRole('button', { name: 'Outcome' }).textContent).toContain('Rejected');
+    expect(screen.getByRole('button', { name: 'Currency' }).textContent).toContain('USD');
+    expect(screen.getByText(/Showing figures for the run from Asha Rao/)).toBeTruthy();
+  });
+
+  test('writes the chosen tab and run into the address so refresh keeps them', async () => {
+    visit('/runs');
+    render(<RunsPage />);
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Show figures for the run from Asha Rao/ }),
+    );
+    await waitFor(() => expect(window.location.search).toContain('run=run-1'));
+    fireEvent.click(screen.getByRole('tab', { name: 'All invoices' }));
+    await waitFor(() => expect(window.location.search).toContain('tab=invoices'));
   });
 });

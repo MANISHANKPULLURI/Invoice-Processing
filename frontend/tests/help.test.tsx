@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import HelpPage from '../src/app/help/page';
 import { CheckList } from '../src/components/CheckList';
 import { HelpLink } from '../src/components/HelpLink';
@@ -40,6 +40,32 @@ describe('Help page', () => {
     );
     expect(screen.getByRole('heading', { level: 2, name: 'Start here' })).toBeTruthy();
     expect(screen.getByText(/The AI never makes the decision/)).toBeTruthy();
+  });
+
+  test('shows the animated screen showcase with every step and a Settings link', () => {
+    render(<HelpPage />);
+
+    expect(screen.getByRole('tablist', { name: 'Screen showcase' })).toBeTruthy();
+    const tabs = screen.getByRole('tablist', { name: 'Screen showcase' });
+    expect(tabs.textContent).toContain('1. Upload');
+    expect(tabs.textContent).toContain('5. Insights');
+    fireEvent.click(screen.getByRole('tab', { name: '3. Result' }));
+    expect(screen.getByRole('tabpanel').textContent).toContain('Vendor is approved');
+    const settings = within(screen.getByRole('region', { name: 'Start here' }));
+    expect(settings.getByRole('link', { name: 'Settings' }).getAttribute('href')).toBe('/settings');
+  });
+
+  test('lists 15 edge cases in three groups with the samples to try', () => {
+    render(<HelpPage />);
+
+    goTo('edge-cases');
+
+    const topic = within(screen.getByRole('region', { name: 'Edge cases' }));
+    expect(topic.getByText(/15 situations/)).toBeTruthy();
+    expect(topic.getAllByRole('listitem')).toHaveLength(15);
+    expect(topic.getByText('Disguised duplicate')).toBeTruthy();
+    expect(topic.getByText('Tax above the agreed rate')).toBeTruthy();
+    expect(topic.getByText('AI does not answer')).toBeTruthy();
   });
 
   test('shows the topic named in the address', () => {

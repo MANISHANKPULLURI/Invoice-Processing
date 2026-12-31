@@ -111,7 +111,8 @@ export const CHECK_INFO: Record<string, { title: string; finding: string; explai
   ITEM_MISMATCH: {
     title: 'Items match the order',
     finding: 'Items go beyond the PO',
-    explain: 'Items, rates and quantities must not go beyond the purchase order.',
+    explain:
+      'Items, rates, tax and quantities, counting earlier approved invoices, must not go beyond the purchase order.',
   },
   CHARGE_NOT_ALLOWED: {
     title: 'No unapproved extra charges',

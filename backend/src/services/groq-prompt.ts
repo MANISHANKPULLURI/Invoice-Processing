@@ -18,7 +18,7 @@ export const EXTRACTION_SYSTEM_PROMPT = [
   '',
   'The "fields" object must have exactly these keys:',
   'documentType, vendorName, gstin, invoiceNumber, invoiceDate, poNumber, lineItems (array of objects with description, quantity, unitRate, amount), subtotal, delivery, packing, otherCharges, discount, tax, total, currency, bankAccount, ifsc.',
-  'The "evidence" object maps field names to the exact words from the document, for example {"total": "59,000.00", "invoiceNumber": "NOS-101"}.',
+  'The "evidence" object maps field names to the exact words from the document, for example {"total": "1,234.00", "invoiceNumber": "ABC-1"}.',
 ].join('\n');
 
 export const BATCH_SYSTEM_PROMPT = [

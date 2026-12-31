@@ -78,8 +78,8 @@ function issueFor(check: CheckResult, invoice: Invoice): Issue {
     case 'ITEM_MISMATCH':
       return {
         label: 'items do not match the PO',
-        problem: `A line item, quantity or rate does not match ${po}. ${plain(check.message)}`,
-        ask: `A revised invoice whose items, quantities and rates match ${po}.`,
+        problem: `An item, quantity, rate or tax amount does not match ${po}. ${plain(check.message)}`,
+        ask: `A revised invoice whose items, quantities, rates and tax match ${po}.`,
       };
     case 'PO_INVALID':
       return {

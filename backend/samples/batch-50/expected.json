@@ -39,6 +39,7 @@
       "poNumber": "PO-1001",
       "expectedDecision": "HOLD",
       "expectedFailedChecks": [
+        "ITEM_MISMATCH",
         "OVER_PO_LIMIT"
       ]
     },
@@ -50,6 +51,7 @@
       "expectedDecision": "HOLD",
       "expectedFailedChecks": [
         "BANK_MISMATCH",
+        "ITEM_MISMATCH",
         "OVER_PO_LIMIT"
       ]
     },
@@ -61,6 +63,7 @@
       "expectedDecision": "HOLD",
       "expectedFailedChecks": [
         "DOC_NOT_INVOICE",
+        "ITEM_MISMATCH",
         "OVER_PO_LIMIT"
       ]
     },
@@ -93,6 +96,7 @@
       "expectedDecision": "REJECT",
       "expectedFailedChecks": [
         "DUPLICATE",
+        "ITEM_MISMATCH",
         "OVER_PO_LIMIT"
       ]
     },
@@ -119,6 +123,7 @@
       "poNumber": "PO-1002",
       "expectedDecision": "HOLD",
       "expectedFailedChecks": [
+        "ITEM_MISMATCH",
         "OVER_PO_LIMIT"
       ]
     },
@@ -130,6 +135,7 @@
       "expectedDecision": "REJECT",
       "expectedFailedChecks": [
         "DUPLICATE",
+        "ITEM_MISMATCH",
         "OVER_PO_LIMIT"
       ]
     },
@@ -140,6 +146,7 @@
       "poNumber": "PO-1002",
       "expectedDecision": "HOLD",
       "expectedFailedChecks": [
+        "ITEM_MISMATCH",
         "CHARGE_NOT_ALLOWED",
         "OVER_PO_LIMIT"
       ]
@@ -172,6 +179,7 @@
       "expectedDecision": "HOLD",
       "expectedFailedChecks": [
         "BANK_MISMATCH",
+        "ITEM_MISMATCH",
         "OVER_PO_LIMIT"
       ]
     },
@@ -183,6 +191,7 @@
       "expectedDecision": "HOLD",
       "expectedFailedChecks": [
         "DOC_NOT_INVOICE",
+        "ITEM_MISMATCH",
         "OVER_PO_LIMIT"
       ]
     },
@@ -193,7 +202,8 @@
       "poNumber": "PO-1002",
       "expectedDecision": "HOLD",
       "expectedFailedChecks": [
-        "DOC_NOT_INVOICE"
+        "DOC_NOT_INVOICE",
+        "ITEM_MISMATCH"
       ]
     },
     {
@@ -203,6 +213,7 @@
       "poNumber": "PO-1003",
       "expectedDecision": "HOLD",
       "expectedFailedChecks": [
+        "ITEM_MISMATCH",
         "OVER_PO_LIMIT"
       ]
     },
@@ -213,6 +224,7 @@
       "poNumber": "PO-1003",
       "expectedDecision": "HOLD",
       "expectedFailedChecks": [
+        "ITEM_MISMATCH",
         "OVER_PO_LIMIT"
       ]
     },
@@ -224,6 +236,7 @@
       "expectedDecision": "HOLD",
       "expectedFailedChecks": [
         "POSSIBLE_DUPLICATE",
+        "ITEM_MISMATCH",
         "OVER_PO_LIMIT"
       ]
     },
@@ -235,6 +248,7 @@
       "expectedDecision": "HOLD",
       "expectedFailedChecks": [
         "DOC_NOT_INVOICE",
+        "ITEM_MISMATCH",
         "OVER_PO_LIMIT"
       ]
     },
@@ -256,6 +270,7 @@
       "expectedDecision": "REJECT",
       "expectedFailedChecks": [
         "DUPLICATE",
+        "ITEM_MISMATCH",
         "OVER_PO_LIMIT"
       ]
     },
@@ -267,6 +282,7 @@
       "expectedDecision": "HOLD",
       "expectedFailedChecks": [
         "BANK_MISMATCH",
+        "ITEM_MISMATCH",
         "OVER_PO_LIMIT"
       ]
     },
@@ -311,6 +327,7 @@
       "poNumber": "PO-1004",
       "expectedDecision": "HOLD",
       "expectedFailedChecks": [
+        "ITEM_MISMATCH",
         "OVER_PO_LIMIT"
       ]
     },
@@ -322,6 +339,7 @@
       "expectedDecision": "HOLD",
       "expectedFailedChecks": [
         "BANK_MISMATCH",
+        "ITEM_MISMATCH",
         "OVER_PO_LIMIT"
       ]
     },
@@ -355,6 +373,7 @@
       "expectedDecision": "REJECT",
       "expectedFailedChecks": [
         "DUPLICATE",
+        "ITEM_MISMATCH",
         "OVER_PO_LIMIT"
       ]
     },
@@ -366,6 +385,7 @@
       "expectedDecision": "HOLD",
       "expectedFailedChecks": [
         "POSSIBLE_DUPLICATE",
+        "ITEM_MISMATCH",
         "OVER_PO_LIMIT"
       ]
     },
@@ -422,6 +442,7 @@
       "poNumber": "PO-1005",
       "expectedDecision": "HOLD",
       "expectedFailedChecks": [
+        "ITEM_MISMATCH",
         "OVER_PO_LIMIT"
       ]
     },
@@ -433,6 +454,7 @@
       "expectedDecision": "REJECT",
       "expectedFailedChecks": [
         "DOC_RECEIPT",
+        "ITEM_MISMATCH",
         "OVER_PO_LIMIT"
       ]
     },
@@ -443,6 +465,7 @@
       "poNumber": "PO-1005",
       "expectedDecision": "HOLD",
       "expectedFailedChecks": [
+        "ITEM_MISMATCH",
         "CHARGE_NOT_ALLOWED",
         "OVER_PO_LIMIT"
       ]
@@ -465,6 +488,7 @@
       "expectedDecision": "HOLD",
       "expectedFailedChecks": [
         "DOC_NOT_INVOICE",
+        "ITEM_MISMATCH",
         "OVER_PO_LIMIT"
       ]
     },
@@ -486,6 +510,7 @@
       "expectedDecision": "REJECT",
       "expectedFailedChecks": [
         "DUPLICATE",
+        "ITEM_MISMATCH",
         "OVER_PO_LIMIT"
       ]
     },
@@ -497,6 +522,7 @@
       "expectedDecision": "HOLD",
       "expectedFailedChecks": [
         "BANK_MISMATCH",
+        "ITEM_MISMATCH",
         "OVER_PO_LIMIT"
       ]
     },

@@ -505,7 +505,7 @@ describe('batch pipeline', () => {
     expect(overLimit?.status).toBe('FAIL');
     expect(overLimit?.invoiceValue).toContain('35,400');
     expect(overLimit?.expectedValue).toContain('24,600');
-    expect(failedCodes(second)).toEqual(['OVER_PO_LIMIT']);
+    expect(failedCodes(second)).toEqual(['ITEM_MISMATCH', 'OVER_PO_LIMIT']);
 
     const reviewResponse = await request(harness.app)
       .post(`/api/invoices/${second.id}/review`)

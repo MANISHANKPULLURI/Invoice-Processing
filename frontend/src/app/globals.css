@@ -244,10 +244,48 @@ body {
   }
 }
 
+.card-in {
+  animation: notice-in 220ms ease-out both;
+}
+
+.showcase-step {
+  animation: notice-in 220ms ease-out;
+}
+
+.showcase-progress {
+  animation: showcase-progress 2.8s linear;
+}
+
+.showcase-bar {
+  animation: showcase-bar 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes showcase-progress {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+@keyframes showcase-bar {
+  from {
+    opacity: 0.75;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .progress-live,
   .dropdown-panel,
-  .notice-card {
+  .notice-card,
+  .card-in,
+  .showcase-step,
+  .showcase-progress,
+  .showcase-bar {
     animation: none !important;
   }
 }
