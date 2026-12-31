@@ -105,7 +105,12 @@ export function InvoiceView({ invoiceId }: { invoiceId: string }) {
           {
             id: 'checks',
             label: 'Checks',
-            badge: failed.length > 0 ? `${failed.length} failed` : 'All passed',
+            badge:
+              invoice.checks.length === 0
+                ? 'Not run'
+                : failed.length > 0
+                  ? `${failed.length} failed`
+                  : 'All passed',
           },
         ]
       : []),

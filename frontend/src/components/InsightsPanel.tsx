@@ -14,33 +14,22 @@ import { ErrorBox, Loading } from './StatusMessage';
  * Shows filters and charts of findings by rule, the full rule list and the vendors with the most problems.
  */
 export function InsightsPanel({
-  batchId,
+  selectedRuns,
   runs,
-  onSelect,
+  onSelectRuns,
 }: {
-  batchId: string | null;
+  selectedRuns: string[];
   runs: BatchSummary[];
-  onSelect: (batchId: string | null) => void;
+  onSelectRuns: (batchIds: string[]) => void;
 }) {
   const [decision, setDecision] = useState(() => readDashboardParams().decision);
   const [currency, setCurrency] = useState(() => readDashboardParams().currency);
-  const [selectedRuns, setSelectedRuns] = useState<string[]>(() =>
-    batchId !== null
-      ? [batchId]
-      : readDashboardParams()
-          .runs.split(',')
-          .filter((id) => id !== ''),
-  );
   const [runsOpen, setRunsOpen] = useState(false);
-  const { data, error, loading, reload } = useDashboard(batchId, decision, currency, selectedRuns);
+  const { data, error, loading, reload } = useDashboard(null, decision, currency, selectedRuns);
 
   useEffect(() => {
-    writeDashboardParams({
-      decision,
-      currency,
-      runs: selectedRuns.length === 1 && selectedRuns[0] === batchId ? '' : selectedRuns.join(','),
-    });
-  }, [decision, currency, selectedRuns, batchId]);
+    writeDashboardParams({ decision, currency });
+  }, [decision, currency]);
 
   if (loading && data === null) {
     return <Loading label="Loading findings..." />;
@@ -76,23 +65,14 @@ export function InsightsPanel({
   function clearFilters(): void {
     setDecision('');
     setCurrency('');
-    setSelectedRuns([]);
-    onSelect(null);
-  }
-
-  /**
-   * Applies a new set of chosen runs and keeps the dashboard selection in step when it is one run.
-   */
-  function applyRuns(next: string[]): void {
-    setSelectedRuns(next);
-    onSelect(next.length === 1 ? (next[0] ?? null) : null);
+    onSelectRuns([]);
   }
 
   /**
    * Adds or removes one run from the chosen runs.
    */
   function toggleRun(id: string): void {
-    applyRuns(
+    onSelectRuns(
       selectedRuns.includes(id)
         ? selectedRuns.filter((item) => item !== id)
         : [...selectedRuns, id],
@@ -135,7 +115,7 @@ export function InsightsPanel({
                 <input
                   type="checkbox"
                   checked={selectedRuns.length === 0}
-                  onChange={() => applyRuns([])}
+                  onChange={() => onSelectRuns([])}
                   className="h-4 w-4 accent-accent-500"
                 />
                 All runs
@@ -189,6 +169,10 @@ export function InsightsPanel({
             ...currencies.map((code) => ({ value: code, label: code })),
           ]}
         />
+        <p className="w-full text-xs text-slate-500">
+          The runs choice applies to the whole Dashboard. Outcome and currency filter only these
+          findings.
+        </p>
         {filtered ? (
           <button type="button" onClick={clearFilters} className="btn btn-secondary btn-sm">
             Clear filters

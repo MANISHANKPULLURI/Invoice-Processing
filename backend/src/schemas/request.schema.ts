@@ -35,6 +35,7 @@ export const listInvoicesQuerySchema = z.object({
   decision: z.enum(['APPROVE', 'HOLD', 'REJECT', 'CORRECTION_REQUESTED', 'PENDING']).optional(),
   status: processingStatusSchema.optional(),
   batchId: z.string().min(1).optional(),
+  batchIds: z.string().max(4000).optional(),
   uploaded: z.enum(['true', 'false']).optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),

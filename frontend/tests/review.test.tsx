@@ -355,7 +355,7 @@ describe('Review queue', () => {
       fraud: 1,
     };
 
-    render(<ReviewQueueList batchId={null} />);
+    render(<ReviewQueueList batchIds={[]} />);
 
     const first = await screen.findByRole('link', { name: /SIT-220/ });
     expect(first.getAttribute('href')).toBe('/invoices/inv-9');
@@ -369,7 +369,7 @@ describe('Review queue', () => {
   test('says when nothing is waiting', async () => {
     fetchState.queue = { items: [], total: 0, fraud: 0 };
 
-    render(<ReviewQueueList batchId={null} />);
+    render(<ReviewQueueList batchIds={[]} />);
 
     expect(await screen.findByText('Nothing is waiting for review')).toBeTruthy();
   });

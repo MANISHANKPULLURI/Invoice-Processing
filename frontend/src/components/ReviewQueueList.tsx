@@ -8,19 +8,22 @@ import { Icon } from './Icon';
 import { ErrorBox, Loading } from './StatusMessage';
 
 /**
- * Keeps only the queue items that belong to one run.
+ * Keeps only the queue items that belong to the chosen runs, or all of them when none is chosen.
  */
-function scoped(queue: ReviewQueue, batchId: string): ReviewQueue {
-  const items = queue.items.filter((item) => item.batchId === batchId);
+export function scopedQueue(queue: ReviewQueue, batchIds: string[]): ReviewQueue {
+  if (batchIds.length === 0) {
+    return queue;
+  }
+  const items = queue.items.filter((item) => batchIds.includes(item.batchId));
   return { items, total: items.length, fraud: items.filter((item) => item.fraud).length };
 }
 
 /**
  * Lists the held invoices waiting for a person, fraud risks first and then the oldest.
  */
-export function ReviewQueueList({ batchId }: { batchId: string | null }) {
+export function ReviewQueueList({ batchIds }: { batchIds: string[] }) {
   const { data: all, error, loading, reload } = useReviewQueue();
-  const data = all && batchId !== null ? scoped(all, batchId) : all;
+  const data = all ? scopedQueue(all, batchIds) : all;
 
   if (loading && data === null) {
     return <Loading label="Loading the review queue..." />;

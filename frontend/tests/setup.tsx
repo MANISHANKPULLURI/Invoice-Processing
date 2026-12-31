@@ -1,7 +1,11 @@
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
-import { mock } from 'bun:test';
+import { beforeEach, mock } from 'bun:test';
 
 GlobalRegistrator.register();
+
+beforeEach(() => {
+  window.sessionStorage.clear();
+});
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -43,7 +47,10 @@ globalThis.fetch = mock((input: string | URL | Request) => {
   }
   if (url.includes('/api/dashboard')) {
     fetchState.dashboardUrls.push(url);
-    const body = url.includes('batchId=') ? fetchState.runDashboard : fetchState.dashboard;
+    const body =
+      url.includes('batchId=') || url.includes('batchIds=')
+        ? fetchState.runDashboard
+        : fetchState.dashboard;
     return Promise.resolve(new Response(JSON.stringify(body)));
   }
   if (url.includes('/api/invoices?')) {

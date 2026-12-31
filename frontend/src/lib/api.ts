@@ -136,7 +136,7 @@ export function getDashboard(
 export interface InvoiceFilters {
   search: string;
   decision: string;
-  batchId: string | null;
+  batchIds: string[];
 }
 
 /**
@@ -158,8 +158,8 @@ export function listInvoices(
   if (filters.decision !== '') {
     query.set('decision', filters.decision);
   }
-  if (filters.batchId !== null) {
-    query.set('batchId', filters.batchId);
+  if (filters.batchIds.length > 0) {
+    query.set('batchIds', filters.batchIds.join(','));
   }
   return request<InvoicePage>(`/api/invoices?${query.toString()}`);
 }

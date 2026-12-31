@@ -48,6 +48,7 @@ export async function listInvoicesController(
 ): Promise<void> {
   const query = parseInput(listInvoicesQuerySchema, req.query as unknown);
   const all = await context.repos.invoices.list();
+  const chosenIds = (query.batchIds ?? '').split(',').filter((id) => id.length > 0);
   const filtered = all.filter((invoice) => {
     if (
       query.search !== undefined &&
@@ -57,6 +58,9 @@ export async function listInvoicesController(
       return false;
     }
     if (query.status !== undefined && invoice.status !== query.status) {
+      return false;
+    }
+    if (chosenIds.length > 0 && !chosenIds.includes(invoice.batchId)) {
       return false;
     }
     if (query.batchId !== undefined && invoice.batchId !== query.batchId) {

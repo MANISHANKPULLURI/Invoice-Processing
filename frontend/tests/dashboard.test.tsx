@@ -278,7 +278,7 @@ describe('Dashboard run selection', () => {
     );
 
     await waitFor(() => expect(within(totals).getByText('\u20B95,900.00')).toBeTruthy());
-    expect(fetchState.dashboardUrls.some((url) => url.includes('batchId=run-1'))).toBe(true);
+    expect(fetchState.dashboardUrls.some((url) => url.includes('batchIds=run-1'))).toBe(true);
     expect(screen.getByText(/Showing figures for the run from Asha Rao/)).toBeTruthy();
     expect(window.location.pathname).not.toContain('/runs/run-1');
 
@@ -300,7 +300,7 @@ describe('Dashboard run selection', () => {
     fireEvent.click(screen.getByRole('tab', { name: /All invoices/ }));
 
     await waitFor(() =>
-      expect(fetchState.invoiceUrls.some((url) => url.includes('batchId=run-1'))).toBe(true),
+      expect(fetchState.invoiceUrls.some((url) => url.includes('batchIds=run-1'))).toBe(true),
     );
   });
 });
@@ -319,7 +319,7 @@ describe('Dashboard selection is cleared by a click on plain space', () => {
     cleanup();
   });
 
-  test('clicking the heading brings back the figures for every run, but pressing a tab keeps the run', async () => {
+  test('a plain click clears the run on the runs list, but keeps it on the other tabs', async () => {
     render(<RunsPage />);
 
     fireEvent.click(
@@ -328,10 +328,11 @@ describe('Dashboard selection is cleared by a click on plain space', () => {
     expect(await screen.findByText(/Showing figures for the run from Asha Rao/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('tab', { name: /All invoices/ }));
+    fireEvent.click(screen.getByRole('heading', { level: 1, name: 'Dashboard' }));
     expect(screen.getByText(/Showing figures for the run from Asha Rao/)).toBeTruthy();
 
+    fireEvent.click(screen.getByRole('tab', { name: /Runs/ }));
     fireEvent.click(screen.getByRole('heading', { level: 1, name: 'Dashboard' }));
-
     await waitFor(() => expect(screen.queryByText(/Showing figures for the run/)).toBeNull());
   });
 });
@@ -483,7 +484,7 @@ describe('Dashboard findings', () => {
     fireEvent.click(pick);
 
     await waitFor(() =>
-      expect(fetchState.dashboardUrls.some((url) => url.includes('batchId=run-1'))).toBe(true),
+      expect(fetchState.dashboardUrls.some((url) => url.includes('batchIds=run-1'))).toBe(true),
     );
     const rules = await screen.findByRole('region', { name: 'Findings by rule' });
     await waitFor(() => expect(within(rules).getByText('DUPLICATE')).toBeTruthy());
@@ -581,7 +582,7 @@ describe('Dashboard after a refresh', () => {
       expect(
         fetchState.dashboardUrls.some(
           (url) =>
-            url.includes('batchId=run-1') &&
+            url.includes('batchIds=run-1') &&
             url.includes('decision=REJECT') &&
             url.includes('currency=USD'),
         ),
@@ -592,6 +593,28 @@ describe('Dashboard after a refresh', () => {
     expect(screen.getByText(/Showing figures for the run from Asha Rao/)).toBeTruthy();
   });
 
+  test('keeps the chosen run after leaving the page and coming back without it in the address', async () => {
+    visit('/runs');
+    const first = render(<RunsPage />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Show figures for the run from Asha Rao/ }),
+    );
+    fireEvent.click(screen.getByRole('tab', { name: 'Findings' }));
+    await waitFor(() => expect(window.location.search).toContain('runs=run-1'));
+    first.unmount();
+    visit('/runs');
+    fetchState.dashboardUrls = [];
+
+    render(<RunsPage />);
+
+    expect(await screen.findByText(/Showing figures for the run from Asha Rao/)).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Findings' }).getAttribute('aria-selected')).toBe(
+      'true',
+    );
+    await waitFor(() => expect(fetchState.dashboardUrls.length).toBeGreaterThan(1));
+    expect(fetchState.dashboardUrls.every((url) => url.includes('batchIds=run-1'))).toBe(true);
+  });
+
   test('writes the chosen tab and run into the address so refresh keeps them', async () => {
     visit('/runs');
     render(<RunsPage />);
@@ -599,7 +622,7 @@ describe('Dashboard after a refresh', () => {
     fireEvent.click(
       await screen.findByRole('button', { name: /Show figures for the run from Asha Rao/ }),
     );
-    await waitFor(() => expect(window.location.search).toContain('run=run-1'));
+    await waitFor(() => expect(window.location.search).toContain('runs=run-1'));
     fireEvent.click(screen.getByRole('tab', { name: 'All invoices' }));
     await waitFor(() => expect(window.location.search).toContain('tab=invoices'));
   });

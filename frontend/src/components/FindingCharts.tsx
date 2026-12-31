@@ -74,7 +74,7 @@ export function FindingPieChart({ findings }: { findings: Finding[] }) {
           ))
         )}
       </svg>
-      <ul className="min-w-0 flex-1 space-y-1.5">
+      <ul className="min-w-[14rem] flex-1 space-y-1.5">
         {slices.map((slice) => {
           const share = total === 0 ? 0 : Math.round((slice.finding.invoices / total) * 100);
           return (
@@ -109,9 +109,12 @@ export function FindingBarChart({ findings }: { findings: Finding[] }) {
       {findings.map((finding, index) => (
         <li
           key={finding.code}
-          className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto] items-center gap-3"
+          className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto]"
         >
-          <span title={ruleTitle(finding.code)} className="truncate text-xs text-slate-700">
+          <span
+            title={ruleTitle(finding.code)}
+            className="col-span-2 truncate text-xs text-slate-700 sm:col-span-1"
+          >
             {ruleTitle(finding.code)}
           </span>
           <span className="h-5 overflow-hidden rounded-sm bg-slate-100">

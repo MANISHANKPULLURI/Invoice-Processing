@@ -7,7 +7,7 @@ import { readDashboardParams, writeDashboardParams } from '../lib/dashboard-para
 import { formatTime } from '../lib/format';
 import { InsightsPanel } from './InsightsPanel';
 import { InvoiceFeed } from './InvoiceFeed';
-import { ReviewQueueList } from './ReviewQueueList';
+import { ReviewQueueList, scopedQueue } from './ReviewQueueList';
 import { RunsView } from './RunsView';
 import { Loading } from './StatusMessage';
 import { SummaryStrip } from './SummaryStrip';
@@ -37,41 +37,46 @@ export function DashboardView() {
  */
 function DashboardContent() {
   const [tab, setTab] = useState(() => readDashboardParams().tab);
-  const [selectedId, setSelectedId] = useState<string | null>(
-    () => readDashboardParams().run || null,
-  );
+  const [chosen, setChosen] = useState(() => {
+    const saved = readDashboardParams();
+    return (saved.runs || saved.run).split(',').filter((id) => id !== '');
+  });
   const { data } = useRuns();
-  const selected = data?.find((run) => run.id === selectedId) ?? null;
+  const selectedIds = data ? chosen.filter((id) => data.some((run) => run.id === id)) : chosen;
+  const selected =
+    selectedIds.length === 1 ? (data?.find((run) => run.id === selectedIds[0]) ?? null) : null;
+  const runs = chosen.join(',');
 
   useEffect(() => {
-    writeDashboardParams({ tab, run: selectedId ?? '' });
-  }, [tab, selectedId]);
-
-  /**
-   * Selects a run from the runs list and drops any previous multi-run insight filter.
-   */
-  function selectRun(id: string | null): void {
-    writeDashboardParams({ runs: '' });
-    setSelectedId(id);
-  }
+    writeDashboardParams({ tab, runs, run: '' });
+  }, [tab, runs]);
 
   useEffect(() => {
-    if (selectedId === null) {
+    if (runs === '' || tab !== 'runs') {
       return;
     }
     /**
-     * Clears the selected run when a click lands on plain space rather than on a control.
+     * Clears the chosen runs when a click on the runs list lands on plain space rather than on a control.
      */
     function clearOnPlainClick(event: MouseEvent): void {
       const target = event.target;
       if (target instanceof Element && !target.closest('button, a, input, label, [role=tab]')) {
-        setSelectedId(null);
+        setChosen([]);
       }
     }
     document.addEventListener('click', clearOnPlainClick);
     return () => document.removeEventListener('click', clearOnPlainClick);
-  }, [selectedId]);
-  const queue = useReviewQueue().data;
+  }, [runs, tab]);
+
+  /**
+   * Chooses one run from the runs list, or every run again.
+   */
+  function selectRun(id: string | null): void {
+    setChosen(id === null ? [] : [id]);
+  }
+
+  const allQueued = useReviewQueue().data;
+  const queue = allQueued ? scopedQueue(allQueued, selectedIds) : null;
 
   return (
     <>
@@ -86,20 +91,17 @@ function DashboardContent() {
           </p>
         </div>
       </div>
-      {selected ? (
+      {selectedIds.length > 0 ? (
         <p className="flex shrink-0 flex-wrap items-center gap-3 text-sm text-slate-700">
-          Showing figures for {selected.name ?? `the run from ${selected.submitterName}`},{' '}
-          {formatTime(selected.createdAt)}.
-          <button
-            type="button"
-            onClick={() => setSelectedId(null)}
-            className="btn btn-secondary btn-sm"
-          >
+          {selected
+            ? `Showing figures for ${selected.name ?? `the run from ${selected.submitterName}`}, ${formatTime(selected.createdAt)}.`
+            : `Showing figures for ${selectedIds.length} chosen runs.`}
+          <button type="button" onClick={() => setChosen([])} className="btn btn-secondary btn-sm">
             Show all runs
           </button>
         </p>
       ) : null}
-      <SummaryStrip batchId={selected ? selected.id : null} />
+      <SummaryStrip batchIds={selectedIds} />
       <section className="flex min-h-[22rem] min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-surface lg:min-h-0">
         <Tabs
           label="Dashboard views"
@@ -123,12 +125,12 @@ function DashboardContent() {
           className="enter flex min-h-0 flex-1 flex-col"
           key={tab}
         >
-          {tab === 'runs' ? <RunsView selectedId={selectedId} onSelect={selectRun} /> : null}
-          {tab === 'invoices' ? <InvoiceFeed batchId={selectedId} /> : null}
+          {tab === 'runs' ? <RunsView selectedIds={selectedIds} onSelect={selectRun} /> : null}
+          {tab === 'invoices' ? <InvoiceFeed batchIds={selectedIds} /> : null}
           {tab === 'insights' ? (
-            <InsightsPanel batchId={selectedId} runs={data ?? []} onSelect={setSelectedId} />
+            <InsightsPanel selectedRuns={selectedIds} runs={data ?? []} onSelectRuns={setChosen} />
           ) : null}
-          {tab === 'queue' ? <ReviewQueueList batchId={selectedId} /> : null}
+          {tab === 'queue' ? <ReviewQueueList batchIds={selectedIds} /> : null}
         </div>
       </section>
     </>

@@ -7,12 +7,23 @@ export interface DashboardParams {
 }
 
 const TABS = ['runs', 'invoices', 'insights', 'queue'];
+const STORE_KEY = 'dashboardView';
 
 /**
- * Reads the dashboard view state from the address so a refresh keeps the same tab, run and filters.
+ * Returns the query of the address, or the one last used in this browser tab when the address has none.
+ */
+function savedQuery(): string {
+  if (typeof window === 'undefined') {
+    return '';
+  }
+  return window.location.search || (window.sessionStorage.getItem(STORE_KEY) ?? '');
+}
+
+/**
+ * Reads the dashboard view state so a refresh or a visit to another page keeps the same tab, runs and filters.
  */
 export function readDashboardParams(): DashboardParams {
-  const params = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
+  const params = new URLSearchParams(savedQuery());
   const tab = params.get('tab') ?? 'runs';
   const decision = params.get('decision') ?? '';
   return {
@@ -49,4 +60,5 @@ export function writeDashboardParams(changes: Partial<DashboardParams>): void {
   const query = params.toString();
   const url = `${window.location.pathname}${query === '' ? '' : `?${query}`}${window.location.hash}`;
   window.history.replaceState(null, '', url);
+  window.sessionStorage.setItem(STORE_KEY, query === '' ? '' : `?${query}`);
 }

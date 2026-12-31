@@ -118,10 +118,10 @@ function RunRow({
  * Lists every past run in a panel that scrolls on its own, so any run can be reopened.
  */
 export function RunsView({
-  selectedId,
+  selectedIds,
   onSelect,
 }: {
-  selectedId: string | null;
+  selectedIds: string[];
   onSelect: (id: string | null) => void;
 }) {
   const { data, error, loading, reload } = useRuns();
@@ -154,7 +154,12 @@ export function RunsView({
       </div>
       <ul className="min-h-0 flex-1 overflow-y-auto">
         {data.slice(0, visible).map((run) => (
-          <RunRow key={run.id} run={run} selected={run.id === selectedId} onSelect={onSelect} />
+          <RunRow
+            key={run.id}
+            run={run}
+            selected={selectedIds.includes(run.id)}
+            onSelect={onSelect}
+          />
         ))}
         {hasMore ? (
           <li ref={sentinel as never} className="px-4 py-3 text-center text-xs text-slate-400">
